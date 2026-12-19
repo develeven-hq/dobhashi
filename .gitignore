@@ -6,3 +6,5 @@ output_wiki.html
 .env
 .env.local
 .vercel/
+.vercel
+.env*

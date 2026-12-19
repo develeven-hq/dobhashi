@@ -4,7 +4,7 @@
   "functions": {
     "web_app.py": {
       "maxDuration": 60,
-      "excludeFiles": "{tests/**,scripts/**,output_wiki.html,dobhashi_demo.db,GEMINI.md}"
+      "excludeFiles": "{tests/**,scripts/**,output_wiki.html,dobhashi_demo.db,GEMINI.md,.env,.env.local}"
     }
   }
 }
