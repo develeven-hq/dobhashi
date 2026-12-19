@@ -967,5 +967,310 @@ class TestCloudflareAuth(unittest.TestCase):
                 self.assertEqual(ctx.exception.status_code, 401)
 
 
+class TestAINimClient(unittest.TestCase):
+    @staticmethod
+    def _mock_addrinfo(ip: str):
+        import socket
+
+        family = socket.AF_INET6 if ":" in ip else socket.AF_INET
+        sockaddr = (ip, 443, 0, 0) if family == socket.AF_INET6 else (ip, 443)
+        return [(family, socket.SOCK_STREAM, 6, "", sockaddr)]
+
+    def test_validate_ai_base_url_blocks_ssrf_and_http_in_prod(self) -> None:
+        import socket
+        from ai_nim import validate_ai_base_url
+
+        blocked_prod = [
+            "http://integrate.api.nvidia.com/v1",
+            "http://169.254.169.254/latest",
+            "https://169.254.169.254/v1",
+            "https://10.0.0.1/v1",
+            "https://127.0.0.1/v1",
+            "https://[::1]/v1",
+            "https://0.0.0.0/v1",
+            "https://user:pass@integrate.api.nvidia.com/v1",
+            "https://integrate.api.nvidia.com/v1?foo=bar",
+            "https://integrate.api.nvidia.com/v1#frag",
+            "file:///etc/passwd",
+            "",
+        ]
+        for bad in blocked_prod:
+            with self.subTest(url=bad):
+                with self.assertRaises(ValueError):
+                    validate_ai_base_url(bad, allow_localhost=False)
+
+        # Hostname resolving to metadata/private IP must be rejected
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("169.254.169.254")):
+            with self.assertRaises(ValueError):
+                validate_ai_base_url("https://evil.example.com/v1", allow_localhost=False)
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("10.20.30.40")):
+            with self.assertRaises(ValueError):
+                validate_ai_base_url("https://internal.example.com/v1", allow_localhost=False)
+        with patch("ai_nim.socket.getaddrinfo", side_effect=socket.gaierror("nxdomain")):
+            with self.assertRaises(ValueError):
+                validate_ai_base_url("https://missing.example.com/v1", allow_localhost=False)
+
+        # Private non-loopback IP stays blocked even when allow_localhost=True
+        with self.assertRaises(ValueError):
+            validate_ai_base_url("http://10.0.0.5:8080/v1", allow_localhost=True)
+        with self.assertRaises(ValueError):
+            validate_ai_base_url("http://169.254.169.254/latest", allow_localhost=True)
+
+        # Valid prod HTTPS URL and explicit loopback dev URLs
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")):
+            self.assertEqual(
+                validate_ai_base_url("https://integrate.api.nvidia.com/v1/"),
+                "https://integrate.api.nvidia.com/v1",
+            )
+        self.assertEqual(
+            validate_ai_base_url("http://127.0.0.1:8080/v1", allow_localhost=True),
+            "http://127.0.0.1:8080/v1",
+        )
+        self.assertEqual(
+            validate_ai_base_url("http://[::1]:8080/v1/", allow_localhost=True),
+            "http://[::1]:8080/v1",
+        )
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("127.0.0.1")):
+            self.assertEqual(
+                validate_ai_base_url("http://localhost:8080/v1", allow_localhost=True),
+                "http://localhost:8080/v1",
+            )
+
+    def test_parse_nim_json_strips_think_blocks_and_fences(self) -> None:
+        from ai_nim import AIProviderError, parse_nim_json_response
+
+        raw = (
+            "<think>long reasoning... comparing Arabic root ض-ر-ر</think>\n"
+            "```json\n"
+            '{"save_mode":"root","pa_clean":"ضروری","pa_vocalized":"ضَرُورِی",'
+            '"ipa":"dʒoruri","origin":"arabic","category":"loanword","confidence":0.94,'
+            '"root_bn":"জরুরি","root_pa_clean":"ضروری","reasoning":"Arabic loanword"}\n'
+            "```"
+        )
+        parsed = parse_nim_json_response(raw)
+        self.assertEqual(parsed["save_mode"], "root")
+        self.assertEqual(parsed["pa_clean"], "ضروری")
+        self.assertEqual(parsed["pa_vocalized"], "ضَرُورِی")
+        self.assertEqual(parsed["origin"], "arabic")
+        self.assertEqual(parsed["category"], "loanword")
+        self.assertAlmostEqual(parsed["confidence"], 0.94)
+        self.assertEqual(parsed["root_bn"], "জরুরি")
+        self.assertEqual(parsed["root_pa_clean"], "ضروری")
+        self.assertEqual(parsed["root_pa_vocalized"], "")
+        self.assertEqual(parsed["reasoning"], "Arabic loanword")
+
+        # Unclosed <think> block must raise AIProviderError
+        with self.assertRaises(AIProviderError):
+            parse_nim_json_response('<think>truncated {"save_mode":"root","pa_clean":"ضروری"}')
+
+        # Malformed JSON, missing required fields, bad save_mode, bad confidence
+        bad_payloads = [
+            "",
+            "not json at all",
+            '{"pa_clean": "ضروری"}',
+            '{"save_mode":"exact","pa_clean":"ضروری","origin":"arabic","category":"loanword","confidence":0.9}',
+            '{"save_mode":"word","pa_clean":"","origin":"arabic","category":"loanword","confidence":0.9}',
+            '{"save_mode":"word","pa_clean":"ضروری","origin":"arabic","category":"loanword","confidence":true}',
+            '{"save_mode":"word","pa_clean":"ضروری","origin":"arabic","category":"loanword","confidence":"high"}',
+            '{"save_mode":"word","pa_clean":"ضروری","origin":"arabic","category":"loanword","confidence":NaN}',
+            '["not", "an", "object"]',
+        ]
+        for bad in bad_payloads:
+            with self.subTest(raw=bad):
+                with self.assertRaises(AIProviderError):
+                    parse_nim_json_response(bad)
+
+    def test_fetch_available_models_pins_nemotron_first(self) -> None:
+        from unittest.mock import MagicMock
+        from ai_nim import AIProviderError, fetch_available_models
+
+        ok_resp = MagicMock()
+        ok_resp.status_code = 200
+        ok_resp.json.return_value = {
+            "data": [
+                {"id": "meta/llama-3.1-70b-instruct", "owned_by": "meta"},
+                {"id": "nvidia/nemotron-mini-4b-instruct", "owned_by": "nvidia"},
+                {"id": "google/gemma-2-27b-it", "owned_by": "google"},
+                {"id": "nvidia/llama-3.3-nemotron-super-49b-v1", "owned_by": "nvidia"},
+            ]
+        }
+
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.get", return_value=ok_resp) as mock_get:
+            models = fetch_available_models(
+                base_url="https://integrate.api.nvidia.com/v1",
+                api_key="nvapi-test-secret",
+            )
+        self.assertEqual(
+            [m["id"] for m in models],
+            [
+                "nvidia/llama-3.3-nemotron-super-49b-v1",
+                "nvidia/nemotron-mini-4b-instruct",
+                "google/gemma-2-27b-it",
+                "meta/llama-3.1-70b-instruct",
+            ],
+        )
+        call_kwargs = mock_get.call_args.kwargs
+        self.assertEqual(call_kwargs["headers"]["Authorization"], "Bearer nvapi-test-secret")
+        self.assertFalse(call_kwargs["allow_redirects"])
+        self.assertLessEqual(call_kwargs["timeout"], 25.0)
+
+        # Redirect must be blocked as SSRF defense
+        redir_resp = MagicMock()
+        redir_resp.status_code = 302
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.get", return_value=redir_resp):
+            with self.assertRaises(AIProviderError):
+                fetch_available_models(
+                    base_url="https://integrate.api.nvidia.com/v1",
+                    api_key="nvapi-test-secret",
+                )
+
+        # SSRF guard runs inside fetch_available_models before any network call
+        with patch("ai_nim.requests.get") as mock_get_blocked:
+            with self.assertRaises(ValueError):
+                fetch_available_models(
+                    base_url="http://169.254.169.254/latest",
+                    api_key="nvapi-test-secret",
+                )
+            mock_get_blocked.assert_not_called()
+
+        # Retry once on 429 and succeed
+        rate_resp = MagicMock()
+        rate_resp.status_code = 429
+        rate_resp.text = "rate limited"
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.get", side_effect=[rate_resp, ok_resp]) as mock_retry, \
+             patch("ai_nim.time.sleep") as mock_sleep:
+            models_retry = fetch_available_models(
+                base_url="https://integrate.api.nvidia.com/v1",
+                api_key="nvapi-test-secret",
+            )
+        self.assertEqual(mock_retry.call_count, 2)
+        mock_sleep.assert_called_once_with(0.8)
+        self.assertEqual(len(models_retry), 4)
+
+        # Never leak api_key in AIProviderError
+        err_resp = MagicMock()
+        err_resp.status_code = 401
+        err_resp.text = "invalid key nvapi-ultra-secret"
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.get", return_value=err_resp):
+            with self.assertRaises(AIProviderError) as ctx:
+                fetch_available_models(
+                    base_url="https://integrate.api.nvidia.com/v1",
+                    api_key="nvapi-ultra-secret",
+                )
+        self.assertNotIn("nvapi-ultra-secret", str(ctx.exception))
+
+    def test_select_few_shot_examples_prioritizes_relevant_entries(self) -> None:
+        from db import LexiconEntry
+        from ai_nim import select_few_shot_examples
+
+        entries = [
+            LexiconEntry(1, "জরুরি", "ضروری", "ضَرُورِی", "dʒoruri", "loanword", True, 50, origin="arabic"),
+            LexiconEntry(2, "জরুরত", "ضرورت", "ضَرُورَت", "dʒorurot", "loanword", True, 50, origin="arabic"),
+            LexiconEntry(3, "কিতাব", "کتاب", "کِتاب", "kitab", "loanword", True, 50, origin="arabic"),
+            LexiconEntry(4, "আম", "آم", "آم", "am", "native", True, 10, origin="bengali"),
+            LexiconEntry(5, "নজর", "نظر", "نَظَر", "nɔdʒor", "loanword", True, 40, origin="arabic"),
+        ]
+        selected = select_few_shot_examples("জরুরি", "wrong_etymology", entries, limit=3)
+        self.assertEqual(len(selected), 3)
+        self.assertNotIn("জরুরি", [e.bn_word for e in selected])
+        self.assertEqual(selected[0].bn_word, "জরুরত")
+
+    def test_suggest_transliteration_builds_few_shot_and_parses_response(self) -> None:
+        from unittest.mock import MagicMock
+        from db import CorrectionNote, LexiconEntry, PrefixRule, SuffixRule
+        from ai_nim import suggest_transliteration
+
+        note = CorrectionNote(
+            id=7,
+            bn_word="জরুরিভাবে",
+            current_pa_clean="جروریبھابے",
+            current_pa_vocalized="جَرُورِیبھابے",
+            source_layer="g2p_fallback",
+            ipa_guess="dʒoruribʰabe",
+            context_sentence="এটা জরুরিভাবে করতে হবে।",
+            source_page="ঢাকা",
+            error_type="wrong_etymology",
+            note="Root is Arabic ض-ر-ر",
+            flagged_by="reviewer@example.com",
+            flag_count=2,
+            status="open",
+        )
+        few_shots = [
+            LexiconEntry(1, "কিতাব", "کتاب", "کِتاب", "kitab", "loanword", True, 50, origin="arabic"),
+        ]
+        prefixes = [PrefixRule(1, "বে", "بے", "بے")]
+        suffixes = [SuffixRule(1, "ভাবে", "بھابے", "بھابے")]
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "content": (
+                            "<think>Arabic root ضرر + Bengali suffix ভাবে</think>\n"
+                            "```json\n"
+                            '{"save_mode":"root","pa_clean":"ضروری‌طور","pa_vocalized":"ضَرُورِی",'
+                            '"ipa":"dʒoruribʰabe","origin":"arabic","category":"loanword",'
+                            '"root_bn":"জরুরি","root_pa_clean":"ضروری","root_pa_vocalized":"ضَرُورِی",'
+                            '"confidence":0.92,"reasoning":"Derived from Arabic ضروری"}\n'
+                            "```"
+                        )
+                    }
+                }
+            ]
+        }
+
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.post", return_value=mock_resp) as mock_post:
+            result = suggest_transliteration(
+                note=note,
+                style_guide="CUSTOM_STYLE_RULE_XYZ",
+                few_shot_entries=few_shots,
+                prefixes=prefixes,
+                suffixes=suffixes,
+                base_url="https://integrate.api.nvidia.com/v1",
+                api_key="nvapi-suggest-secret",
+                model="nvidia/llama-3.3-nemotron-super-49b-v1",
+            )
+
+        self.assertEqual(result["save_mode"], "root")
+        self.assertEqual(result["root_bn"], "জরুরি")
+        self.assertEqual(result["root_pa_clean"], "ضروری")
+        self.assertAlmostEqual(result["confidence"], 0.92)
+
+        call_kwargs = mock_post.call_args.kwargs
+        self.assertEqual(call_kwargs["headers"]["Authorization"], "Bearer nvapi-suggest-secret")
+        self.assertFalse(call_kwargs["allow_redirects"])
+        self.assertLessEqual(call_kwargs["timeout"], 25.0)
+        sent_messages = call_kwargs["json"]["messages"]
+        combined_text = "\n".join(m["content"] for m in sent_messages)
+        self.assertIn("CUSTOM_STYLE_RULE_XYZ", combined_text)
+        self.assertIn("কিতাব", combined_text)
+        self.assertIn("کتاب", combined_text)
+        self.assertIn("বে", combined_text)
+        self.assertIn("ভাবে", combined_text)
+        self.assertIn("জরুরিভাবে", combined_text)
+
+        # SSRF guard runs inside suggest_transliteration before any network call
+        with patch("ai_nim.requests.post") as mock_post_blocked:
+            with self.assertRaises(ValueError):
+                suggest_transliteration(
+                    note=note,
+                    style_guide="guide",
+                    few_shot_entries=few_shots,
+                    prefixes=prefixes,
+                    suffixes=suffixes,
+                    base_url="https://127.0.0.1/v1",
+                    api_key="nvapi-suggest-secret",
+                    model="nvidia/llama-3.3-nemotron-super-49b-v1",
+                )
+            mock_post_blocked.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
