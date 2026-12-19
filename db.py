@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from g2p import canonicalize_bn_variants, normalize_bengali
 
@@ -202,14 +203,39 @@ DEFAULT_ORTHOGRAPHY_STYLE_GUIDE: str = """Dobhashi (Bengali-to-Perso-Arabic / Ur
 8. Conjuncts & gemination: medial য-ফলা, ব-ফলা, and ম-ফলা (except after গ, ঙ, ট, ণ, ন, ম, ল) geminate the consonant (ّ in vocalized mode). Initial ক্ষ→کھ, medial ক্ষ→کّھ. Initial জ্ঞ→/gæ̃/, medial জ্ঞ→/ggɔ̃/ (or /ggæ̃/ before া).
 9. Normalization & affixes: apply NFC + precomposed nukta forms (য় U+09DF, ড় U+09DC, ঢ় U+09DD) and fold Bangla Academy vowel variants (ী→ি, ূ→ু, ঈ→ই, ঊ→উ) for lookup. Keep productive Perso-Arabic prefixes (বে-, বদ-, না-, গর-, লা-, খোশ-, হাম-) and attach Bengali suffixes cleanly (using ZWNJ U+200C where needed)."""
 
+DEFAULT_AI_BASE_URL = "https://integrate.api.nvidia.com/v1"
+
 DEFAULT_WORKBENCH_SETTINGS: dict[str, Any] = {
     "ai_trigger_mode": "auto",
-    "ai_base_url": "https://integrate.api.nvidia.com/v1",
+    "ai_base_url": DEFAULT_AI_BASE_URL,
     "ai_model": "nvidia/llama-3.3-nemotron-super-49b-v1",
     "ai_few_shot_enabled": True,
     "ai_few_shot_count": 12,
     "orthography_style_guide": DEFAULT_ORTHOGRAPHY_STYLE_GUIDE,
 }
+
+
+def is_default_ai_base_url(raw_url: str) -> bool:
+    """Return True iff ``raw_url`` targets the canonical default NVIDIA NIM endpoint."""
+    cleaned = (raw_url or "").strip()
+    if not cleaned:
+        return False
+    parsed = urlsplit(cleaned)
+    if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
+        return False
+    if parsed.query or parsed.fragment:
+        return False
+    try:
+        port = parsed.port
+    except ValueError:
+        return False
+    default_parsed = urlsplit(DEFAULT_AI_BASE_URL)
+    return (
+        parsed.scheme.lower() == default_parsed.scheme.lower()
+        and (parsed.hostname or "").lower() == (default_parsed.hostname or "").lower()
+        and port in (None, 443)
+        and parsed.path.rstrip("/") == default_parsed.path.rstrip("/")
+    )
 
 _ENC_PREFIX = "enc:"
 _NOTE_COLUMNS = (
@@ -2562,8 +2588,10 @@ class DobhashiDB:
             else:
                 result[key] = default_val
 
+        effective_base_url = str(result.get("ai_base_url") or "")
         stored_api_key = raw_map.get("ai_api_key", "")
         env_api_key = os.environ.get("NVIDIA_NIM_API_KEY", "").strip()
+        allow_env_fallback = bool(env_api_key) and is_default_ai_base_url(effective_base_url)
         decrypt_error = False
 
         if stored_api_key:
@@ -2577,7 +2605,7 @@ class DobhashiDB:
                 resolved_secret = ""
                 api_key_hint = "••••"
                 decrypt_error = not ok
-        elif env_api_key:
+        elif allow_env_fallback:
             resolved_secret = env_api_key
             api_key_source = "env"
             api_key_configured = True

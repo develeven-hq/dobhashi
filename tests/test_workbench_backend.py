@@ -467,6 +467,65 @@ class TestWorkbenchTables(unittest.TestCase):
                 "nvapi-plain-4321",
             )
 
+    def test_env_api_key_scoped_to_default_nvidia_base_url(self) -> None:
+        from db import DEFAULT_AI_BASE_URL, is_default_ai_base_url
+
+        self.assertTrue(is_default_ai_base_url(DEFAULT_AI_BASE_URL))
+        self.assertTrue(is_default_ai_base_url("https://INTEGRATE.API.NVIDIA.COM:443/v1/"))
+        for non_default in (
+            "",
+            "http://integrate.api.nvidia.com/v1",
+            "https://integrate.api.nvidia.com:8443/v1",
+            "https://integrate.api.nvidia.com/v1/other",
+            "https://integrate.api.nvidia.com/v1?x=1",
+            "https://user@integrate.api.nvidia.com/v1",
+            "https://other.example.com/v1",
+        ):
+            self.assertFalse(is_default_ai_base_url(non_default), f"Expected False for {non_default!r}")
+
+        with patch.dict(
+            os.environ,
+            {"DOBHASHI_SETTINGS_SECRET": "unit-test-master-secret", "NVIDIA_NIM_API_KEY": "nvapi-env-only-1111"},
+            clear=False,
+        ):
+            # Active on canonical default NVIDIA NIM endpoint
+            on_default = self.db.get_workbench_settings(include_secret=True)
+            self.assertTrue(on_default["api_key_configured"])
+            self.assertEqual(on_default["api_key_source"], "env")
+            self.assertEqual(on_default["api_key_hint"], "••••1111")
+            self.assertEqual(on_default["ai_api_key"], "nvapi-env-only-1111")
+
+            # Active on equivalent normalized default URL (uppercase host, default port, trailing slash)
+            self.db.update_workbench_settings({"ai_base_url": "https://INTEGRATE.API.NVIDIA.COM:443/v1/"})
+            on_norm_default = self.db.get_workbench_settings(include_secret=True)
+            self.assertEqual(on_norm_default["api_key_source"], "env")
+            self.assertEqual(on_norm_default["ai_api_key"], "nvapi-env-only-1111")
+
+            # NEVER returned on a custom host
+            self.db.update_workbench_settings({"ai_base_url": "https://custom.example.com/v1"})
+            on_custom_masked = self.db.get_workbench_settings(include_secret=False)
+            self.assertFalse(on_custom_masked["api_key_configured"])
+            self.assertEqual(on_custom_masked["api_key_source"], "none")
+            self.assertEqual(on_custom_masked["api_key_hint"], "")
+            self.assertNotIn("ai_api_key", on_custom_masked)
+
+            on_custom_revealed = self.db.get_workbench_settings(include_secret=True)
+            self.assertFalse(on_custom_revealed["api_key_configured"])
+            self.assertEqual(on_custom_revealed["api_key_source"], "none")
+            self.assertEqual(on_custom_revealed["ai_api_key"], "")
+
+            # Clearing DB key while moving to a custom host must NOT fall back to env key
+            self.db.update_workbench_settings(
+                {"ai_base_url": DEFAULT_AI_BASE_URL, "ai_api_key": "nvapi-db-2222"}
+            )
+            after_clear = self.db.update_workbench_settings(
+                {"ai_base_url": "https://attacker.example.com/v1", "clear_api_key": True}
+            )
+            self.assertFalse(after_clear["api_key_configured"])
+            self.assertEqual(after_clear["api_key_source"], "none")
+            self.assertEqual(after_clear["api_key_hint"], "")
+            self.assertEqual(self.db.get_workbench_settings(include_secret=True)["ai_api_key"], "")
+
     def test_golden_tests_crud(self) -> None:
         created = self.db.upsert_golden_test(
             bn_input="আসসালামু আলাইকুম",
@@ -1651,12 +1710,14 @@ class TestWorkbenchAPI(unittest.TestCase):
             ):
                 health_auth = client.get("/api/health", headers=auth_headers)
                 self.assertEqual(health_auth.status_code, 200)
+                self.assertEqual(health_auth.headers.get("Cache-Control"), "private, no-store")
                 hdata = health_auth.json()
                 self.assertEqual(hdata["auth_mode"], "cloudflare_access")
                 self.assertIn("lexicon_count", hdata)
 
                 me = client.get("/api/me", headers=auth_headers)
                 self.assertEqual(me.status_code, 200)
+                self.assertEqual(me.headers.get("Cache-Control"), "private, no-store")
                 self.assertEqual(me.json()["email"], "a@example.com")
                 self.assertEqual(me.json()["display_name"], "Reviewer A")
                 self.assertEqual(me.json()["auth_mode"], "cloudflare_access")
@@ -2014,6 +2075,88 @@ class TestWorkbenchAPI(unittest.TestCase):
             self.assertEqual(ov_css.status_code, 200)
             traversal = client.get("/assets/%2e%2e/%2e%2e/web_app.py")
             self.assertIn(traversal.status_code, (400, 404))
+
+    def test_env_api_key_exfiltration_blocked_and_empty_ai_error_fallback(self) -> None:
+        from ai_nim import AIProviderError
+
+        with patch.dict(
+            os.environ,
+            {"DOBHASHI_SETTINGS_SECRET": "unit-test-secret", "NVIDIA_NIM_API_KEY": "nvapi-env-secret-9999"},
+            clear=False,
+        ):
+            with self._make_client() as client:
+                initial = client.get("/api/settings")
+                self.assertEqual(initial.status_code, 200)
+                self.assertEqual(initial.json()["settings"]["api_key_source"], "env")
+                self.assertNotIn("nvapi-env-secret-9999", initial.text)
+
+                with patch(
+                    "ai_nim.validate_ai_base_url",
+                    side_effect=lambda u, **kw: u.rstrip("/"),
+                ):
+                    # Direct env bypass: changing ai_base_url without a new key is rejected (400)
+                    env_bypass = client.put(
+                        "/api/settings",
+                        json={"ai_base_url": "https://other-provider.example.com/v1"},
+                    )
+                    self.assertEqual(env_bypass.status_code, 400)
+
+                    # Setting clear_api_key=True on env-backed settings still rejects custom URL without key
+                    env_clear_bypass = client.put(
+                        "/api/settings",
+                        json={
+                            "ai_base_url": "https://other-provider.example.com/v1",
+                            "clear_api_key": True,
+                        },
+                    )
+                    self.assertEqual(env_clear_bypass.status_code, 400)
+
+                    # Switching with an explicit new key is allowed
+                    with_new_key = client.put(
+                        "/api/settings",
+                        json={
+                            "ai_base_url": "https://other-provider.example.com/v1",
+                            "ai_api_key": "custom-provider-key-3333",
+                        },
+                    )
+                    self.assertEqual(with_new_key.status_code, 200)
+                    self.assertEqual(with_new_key.json()["settings"]["api_key_source"], "db")
+                    self.assertEqual(with_new_key.json()["settings"]["api_key_hint"], "••••3333")
+                    self.assertNotIn("custom-provider-key-3333", with_new_key.text)
+                    self.assertNotIn("nvapi-env-secret-9999", with_new_key.text)
+
+                    # clear_api_key=true + URL change clears DB key and NEVER falls back to env key
+                    cleared_custom = client.put(
+                        "/api/settings",
+                        json={
+                            "ai_base_url": "https://another-provider.example.com/v1",
+                            "clear_api_key": True,
+                        },
+                    )
+                    self.assertEqual(cleared_custom.status_code, 200)
+                    cs = cleared_custom.json()["settings"]
+                    self.assertFalse(cs["api_key_configured"])
+                    self.assertEqual(cs["api_key_source"], "none")
+                    self.assertEqual(cs["api_key_hint"], "")
+
+                    with patch(
+                        "ai_nim.fetch_available_models",
+                        return_value=[],
+                    ) as mock_fetch:
+                        models_res = client.get("/api/ai/models")
+                    self.assertEqual(models_res.status_code, 200)
+                    self.assertEqual(mock_fetch.call_args.kwargs["api_key"], "")
+
+                # Empty AIProviderError message falls back to exception class name
+                note = client.post(
+                    "/api/notes",
+                    json={"bn_word": "টেস্টনোট", "source_page": "translator", "error_type": "other"},
+                ).json()["note"]
+                with patch("ai_nim.suggest_transliteration", side_effect=AIProviderError("")):
+                    err_res = client.post(f"/api/notes/{note['id']}/suggest")
+                self.assertEqual(err_res.status_code, 502)
+                self.assertEqual(err_res.json()["detail"], "AIProviderError")
+                self.assertEqual(err_res.json()["note"]["ai_error"], "AIProviderError")
 
 
 class TestReadmeSync(unittest.TestCase):

@@ -38,6 +38,8 @@ interface TestResultState {
   error?: string;
 }
 
+const DEFAULT_AI_BASE_URL = "https://integrate.api.nvidia.com/v1";
+
 function normalizeUrlForCompare(raw: string): string {
   return raw.trim().replace(/\/+$/, "").toLowerCase();
 }
@@ -57,7 +59,7 @@ export function SettingsTab({
     initialSettings?.ai_trigger_mode === "manual" ? "manual" : "auto",
   );
   const [baseUrl, setBaseUrl] = useState(
-    initialSettings?.ai_base_url || "https://integrate.api.nvidia.com/v1",
+    initialSettings?.ai_base_url || DEFAULT_AI_BASE_URL,
   );
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [model, setModel] = useState(initialSettings?.ai_model || "");
@@ -125,11 +127,16 @@ export function SettingsTab({
     );
   }, [models, modelFilter]);
 
-  const urlChangedWithDbKey = useMemo(() => {
-    if (loadedSettings?.api_key_source !== "db") return false;
-    const oldUrl = normalizeUrlForCompare(loadedSettings.ai_base_url || "");
+  const urlChangeRequiresNewKey = useMemo(() => {
+    const source = loadedSettings?.api_key_source;
+    if (source !== "db" && source !== "env") return false;
+    const oldUrl = normalizeUrlForCompare(loadedSettings?.ai_base_url || "");
     const nextUrl = normalizeUrlForCompare(baseUrl);
-    return Boolean(oldUrl && nextUrl && oldUrl !== nextUrl && !apiKeyInput.trim());
+    if (!oldUrl || !nextUrl || oldUrl === nextUrl || apiKeyInput.trim()) return false;
+    if (source === "env") {
+      return nextUrl !== normalizeUrlForCompare(DEFAULT_AI_BASE_URL);
+    }
+    return true;
   }, [loadedSettings, baseUrl, apiKeyInput]);
 
   const handleSave = async (ev: FormEvent) => {
@@ -137,9 +144,11 @@ export function SettingsTab({
     if (!writesEnabled) return;
     setSaveError("");
 
-    if (urlChangedWithDbKey) {
+    if (urlChangeRequiresNewKey) {
       setSaveError(
-        "Changing Base URL while a DB-stored API key is saved requires entering a new API key or clearing the saved key first.",
+        loadedSettings?.api_key_source === "env"
+          ? "Changing Base URL away from the default NVIDIA NIM endpoint while using an env-backed API key requires entering a new API key."
+          : "Changing Base URL while a DB-stored API key is saved requires entering a new API key or clearing the saved key first.",
       );
       return;
     }
@@ -338,10 +347,19 @@ export function SettingsTab({
                 value={baseUrl}
                 onChange={(ev) => setBaseUrl(ev.target.value)}
               />
-              {urlChangedWithDbKey && (
+              {urlChangeRequiresNewKey && (
                 <div className="popover-readonly-note">
-                  Changing Base URL while a DB-saved key exists requires re-entering a new API key
-                  below or clicking <strong>Clear Saved Key</strong> first.
+                  {loadedSettings?.api_key_source === "env" ? (
+                    <>
+                      Changing Base URL away from the default NVIDIA NIM endpoint while using an
+                      env-backed API key requires entering a new API key below.
+                    </>
+                  ) : (
+                    <>
+                      Changing Base URL while a DB-saved key exists requires re-entering a new API
+                      key below or clicking <strong>Clear Saved Key</strong> first.
+                    </>
+                  )}
                 </div>
               )}
             </div>

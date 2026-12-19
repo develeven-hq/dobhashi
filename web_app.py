@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 import ai_nim
 import wiki_demo
 from auth import AuthConfig, CurrentUser
-from db import DobhashiDB
+from db import DobhashiDB, is_default_ai_base_url
 from engine import DobhashiEngine
 from g2p import normalize_bengali
 
@@ -453,16 +453,24 @@ def create_app(
         return state["engine"]  # type: ignore[return-value]
 
     def require_api_user(request: Request) -> CurrentUser:
-        return auth_config.authenticate_request(request)
+        user = auth_config.authenticate_request(request)
+        request.state.authenticated_user = user
+        return user
 
     def require_write_user(request: Request) -> CurrentUser:
-        return auth_config.check_write_access(request)
+        user = auth_config.check_write_access(request)
+        request.state.authenticated_user = user
+        return user
 
     def _browser_auth_or_redirect(request: Request) -> CurrentUser | RedirectResponse:
         if not auth_config.cf_access_enabled:
-            return auth_config.authenticate_request(request)
+            user = auth_config.authenticate_request(request)
+            request.state.authenticated_user = user
+            return user
         try:
-            return auth_config.authenticate_request(request)
+            user = auth_config.authenticate_request(request)
+            request.state.authenticated_user = user
+            return user
         except HTTPException as exc:
             if exc.status_code == 401 and auth_config.public_origin and public_origin_host:
                 req_host = _host_without_port(request.headers.get("host"))
@@ -473,9 +481,13 @@ def create_app(
 
     def _optional_authenticated_user(request: Request) -> CurrentUser | None:
         if not auth_config.cf_access_enabled:
-            return auth_config.authenticate_request(request)
+            user = auth_config.authenticate_request(request)
+            request.state.authenticated_user = user
+            return user
         try:
-            return auth_config.authenticate_request(request)
+            user = auth_config.authenticate_request(request)
+            request.state.authenticated_user = user
+            return user
         except HTTPException:
             return None
 
@@ -490,6 +502,17 @@ def create_app(
         redoc_url=None if auth_config.cf_access_enabled else "/redoc",
         openapi_url=None if auth_config.cf_access_enabled else "/openapi.json",
     )
+
+    if auth_config.cf_access_enabled:
+        @fastapi_app.middleware("http")
+        async def _cf_access_no_store_middleware(request: Request, call_next):
+            response = await call_next(request)
+            if (
+                "cache-control" not in response.headers
+                and getattr(request.state, "authenticated_user", None) is not None
+            ):
+                response.headers["Cache-Control"] = "private, no-store"
+            return response
 
     # ------------------------------------------------------------------
     # Static SPA & Interactive Overlay Assets (auth-gated under CF Access)
@@ -768,11 +791,12 @@ def create_app(
                 allow_localhost=allow_localhost_ai,
             )
         except (ai_nim.AIProviderError, ValueError) as exc:
-            errored = db.save_note_ai_suggestion(note_id, {}, model=model, error=str(exc))
+            err_msg = str(exc) or type(exc).__name__
+            errored = db.save_note_ai_suggestion(note_id, {}, model=model, error=err_msg)
             return JSONResponse(
                 status_code=502,
                 content={
-                    "detail": str(exc),
+                    "detail": err_msg,
                     "note": asdict(errored) if errored is not None else asdict(note),
                 },
             )
@@ -1319,19 +1343,24 @@ def create_app(
                 != _normalize_url_for_compare(current_url)
             )
             has_new_key = bool(str(updates.get("ai_api_key") or "").strip())
-            if (
-                url_changed
-                and current.get("api_key_source") == "db"
-                and not has_new_key
-                and not updates.get("clear_api_key")
-            ):
-                raise HTTPException(
-                    status_code=400,
-                    detail=(
-                        "Changing ai_base_url while a DB-stored API key is saved requires "
-                        "providing a new ai_api_key or setting clear_api_key=true."
-                    ),
-                )
+            api_key_source = current.get("api_key_source")
+            if url_changed and not has_new_key:
+                if api_key_source == "db" and not updates.get("clear_api_key"):
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            "Changing ai_base_url while a DB-stored API key is saved requires "
+                            "providing a new ai_api_key or setting clear_api_key=true."
+                        ),
+                    )
+                if api_key_source == "env" and not is_default_ai_base_url(validated_url):
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            "Changing ai_base_url away from the default NVIDIA NIM endpoint "
+                            "while using an env-backed API key requires providing a new ai_api_key."
+                        ),
+                    )
             updates["ai_base_url"] = validated_url
 
         updated = db.update_workbench_settings(updates, updated_by=user.email)
