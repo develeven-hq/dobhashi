@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import type { ScannerItem, ScannerResponse, ToastKind } from "../types";
 
@@ -21,6 +21,7 @@ interface BatchProgress {
   succeeded: number;
   failed: number;
   cancelled: boolean;
+  lastError: string;
 }
 
 interface ScannerTabProps {
@@ -44,6 +45,15 @@ export function ScannerTab({ writesEnabled, onNotesChanged, onToast }: ScannerTa
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchProgress, setBatchProgress] = useState<BatchProgress | null>(null);
   const cancelRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cancelRef.current = true;
+    };
+  }, []);
 
   const handleScan = async (ev: FormEvent) => {
     ev.preventDefault();
@@ -65,6 +75,7 @@ export function ScannerTab({ writesEnabled, onNotesChanged, onToast }: ScannerTa
     setScanning(true);
     try {
       const data = await api.scan(payload);
+      if (!mountedRef.current) return;
       setResult(data);
       setSelectedWords(new Set());
       setBatchProgress(null);
@@ -73,11 +84,14 @@ export function ScannerTab({ writesEnabled, onNotesChanged, onToast }: ScannerTa
         "info",
       );
     } catch (err: unknown) {
+      if (!mountedRef.current) return;
       const msg = err instanceof Error ? err.message : "Scan failed.";
       setScanError(msg);
       onToast(msg, "error");
     } finally {
-      setScanning(false);
+      if (mountedRef.current) {
+        setScanning(false);
+      }
     }
   };
 
@@ -149,12 +163,14 @@ export function ScannerTab({ writesEnabled, onNotesChanged, onToast }: ScannerTa
       succeeded: 0,
       failed: 0,
       cancelled: false,
+      lastError: "",
     });
 
     const createdNoteIds: { id: number; word: string }[] = [];
     const newlyFlagged = new Set<string>();
     let addSucceeded = 0;
     let addFailed = 0;
+    let addLastError = "";
     let cancelled = false;
 
     for (let i = 0; i < chosen.length; i += 1) {
@@ -163,15 +179,18 @@ export function ScannerTab({ writesEnabled, onNotesChanged, onToast }: ScannerTa
         break;
       }
       const item = chosen[i];
-      setBatchProgress({
-        phase: "adding",
-        done: i,
-        total: chosen.length,
-        currentWord: item.bn_word,
-        succeeded: addSucceeded,
-        failed: addFailed,
-        cancelled: false,
-      });
+      if (mountedRef.current) {
+        setBatchProgress({
+          phase: "adding",
+          done: i,
+          total: chosen.length,
+          currentWord: item.bn_word,
+          succeeded: addSucceeded,
+          failed: addFailed,
+          cancelled: false,
+          lastError: addLastError,
+        });
+      }
       try {
         const res = await api.createNote({
           bn_word: item.bn_word,
@@ -183,51 +202,61 @@ export function ScannerTab({ writesEnabled, onNotesChanged, onToast }: ScannerTa
         addSucceeded += 1;
         newlyFlagged.add(item.bn_word);
         createdNoteIds.push({ id: res.note.id, word: item.bn_word });
-      } catch {
+      } catch (err: unknown) {
         addFailed += 1;
+        addLastError = err instanceof Error ? err.message : String(err);
       }
     }
 
     if (newlyFlagged.size > 0) {
-      setResult((prev) =>
-        prev
-          ? {
-              ...prev,
-              items: prev.items.map((it) =>
-                newlyFlagged.has(it.bn_word) ? { ...it, flagged: true } : it,
-              ),
-            }
-          : prev,
-      );
-      setSelectedWords(new Set());
+      if (mountedRef.current) {
+        setResult((prev) =>
+          prev
+            ? {
+                ...prev,
+                items: prev.items.map((it) =>
+                  newlyFlagged.has(it.bn_word) ? { ...it, flagged: true } : it,
+                ),
+              }
+            : prev,
+        );
+        setSelectedWords(new Set());
+      }
       onNotesChanged();
     }
 
     if (autoRunAi && createdNoteIds.length > 0 && !cancelled) {
       let aiSucceeded = 0;
       let aiFailed = 0;
+      let aiLastError = "";
       for (let i = 0; i < createdNoteIds.length; i += 1) {
         if (cancelRef.current) {
           cancelled = true;
           break;
         }
         const entry = createdNoteIds[i];
-        setBatchProgress({
-          phase: "ai",
-          done: i,
-          total: createdNoteIds.length,
-          currentWord: entry.word,
-          succeeded: aiSucceeded,
-          failed: aiFailed,
-          cancelled: false,
-        });
+        if (mountedRef.current) {
+          setBatchProgress({
+            phase: "ai",
+            done: i,
+            total: createdNoteIds.length,
+            currentWord: entry.word,
+            succeeded: aiSucceeded,
+            failed: aiFailed,
+            cancelled: false,
+            lastError: aiLastError,
+          });
+        }
         try {
           await api.suggestNote(entry.id);
           aiSucceeded += 1;
-        } catch {
+        } catch (err: unknown) {
           aiFailed += 1;
+          aiLastError = err instanceof Error ? err.message : String(err);
         }
       }
+      if (!mountedRef.current) return;
+      const summaryError = aiLastError || addLastError;
       setBatchProgress({
         phase: "ai",
         done: cancelled ? aiSucceeded + aiFailed : createdNoteIds.length,
@@ -236,15 +265,18 @@ export function ScannerTab({ writesEnabled, onNotesChanged, onToast }: ScannerTa
         succeeded: aiSucceeded,
         failed: aiFailed,
         cancelled,
+        lastError: summaryError,
       });
       onNotesChanged();
+      const errSuffix = summaryError ? ` — ${summaryError}` : "";
       onToast(
         cancelled
-          ? `Added ${addSucceeded} notes; AI stopped early (${aiSucceeded}/${createdNoteIds.length})`
-          : `Added ${addSucceeded} notes; AI ready on ${aiSucceeded}/${createdNoteIds.length}${aiFailed > 0 ? ` (${aiFailed} failed)` : ""}`,
-        aiFailed > 0 || cancelled ? "info" : "success",
+          ? `Added ${addSucceeded} notes; AI stopped early (${aiSucceeded}/${createdNoteIds.length})${errSuffix}`
+          : `Added ${addSucceeded} notes; AI ready on ${aiSucceeded}/${createdNoteIds.length}${aiFailed > 0 ? ` (${aiFailed} failed)` : ""}${errSuffix}`,
+        aiFailed > 0 ? "error" : cancelled ? "info" : "success",
       );
     } else {
+      if (!mountedRef.current) return;
       setBatchProgress({
         phase: "adding",
         done: addSucceeded + addFailed,
@@ -253,16 +285,20 @@ export function ScannerTab({ writesEnabled, onNotesChanged, onToast }: ScannerTa
         succeeded: addSucceeded,
         failed: addFailed,
         cancelled,
+        lastError: addLastError,
       });
+      const errSuffix = addLastError ? ` — ${addLastError}` : "";
       onToast(
         cancelled
-          ? `Cancelled after adding ${addSucceeded}/${chosen.length} notes`
-          : `Added ${addSucceeded} word${addSucceeded === 1 ? "" : "s"} to Correction Notes${addFailed > 0 ? ` (${addFailed} failed)` : ""}`,
-        addFailed > 0 ? "info" : "success",
+          ? `Cancelled after adding ${addSucceeded}/${chosen.length} notes${errSuffix}`
+          : `Added ${addSucceeded} word${addSucceeded === 1 ? "" : "s"} to Correction Notes${addFailed > 0 ? ` (${addFailed} failed)` : ""}${errSuffix}`,
+        addFailed > 0 ? "error" : "success",
       );
     }
 
-    setBatchRunning(false);
+    if (mountedRef.current) {
+      setBatchRunning(false);
+    }
   };
 
   const progressPct =
@@ -527,6 +563,9 @@ export function ScannerTab({ writesEnabled, onNotesChanged, onToast }: ScannerTa
                     <div className="note-progress-track">
                       <div className="note-progress-fill" style={{ width: `${progressPct}%` }} />
                     </div>
+                    {batchProgress.lastError && (
+                      <div className="popover-error">Latest error: {batchProgress.lastError}</div>
+                    )}
                   </div>
                 )}
               </div>
