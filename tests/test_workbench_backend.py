@@ -1291,5 +1291,186 @@ class TestAINimClient(unittest.TestCase):
             mock_post_blocked.assert_not_called()
 
 
+class TestInteractiveWikiMarkup(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tmp.name) / "wiki_interactive_test.db"
+        self.db = DobhashiDB(db_path=self.db_path)
+        self.engine = DobhashiEngine(db=self.db)
+
+    def tearDown(self) -> None:
+        self.engine.close()
+        self.db.close()
+        self.tmp.cleanup()
+
+    def test_interactive_mode_emits_compact_w_tags_and_preserves_links(self) -> None:
+        from bs4 import BeautifulSoup
+        from urllib.parse import quote
+        from wiki_demo import LAYER_SHORT_CODES, convert_wiki_html, render_wiki_page_html
+
+        self.assertEqual(
+            LAYER_SHORT_CODES,
+            {
+                "phrase": "p",
+                "lexicon": "l",
+                "stem+suffix": "s",
+                "affix+root": "a",
+                "g2p_fallback": "g",
+            },
+        )
+
+        encoded_target = quote("জরুরী_ঢাকা", safe="")
+        sample_html = f"""<!DOCTYPE html>
+        <html lang="bn">
+          <body>
+            <p>
+              <a href="./{encoded_target}">জরুরী ঢাকা</a> এবং কমল 2026 [1]।
+            </p>
+          </body>
+        </html>
+        """
+
+        out_html, stats = convert_wiki_html(
+            sample_html,
+            title="ঢাকা",
+            engine=self.engine,
+            link_mode="proxy",
+            proxy_prefix="/wiki",
+            interactive=True,
+            overlay_assets_prefix="",
+        )
+        self.assertFalse(stats.interactive_fallback)
+        self.assertIn('<w data-b="জরুরী" data-l="l">ضروری</w>', out_html)
+        self.assertIn('href="/wiki-overlay.css"', out_html)
+        self.assertIn('src="/wiki-overlay.js"', out_html)
+
+        soup = BeautifulSoup(out_html, "html.parser")
+        self.assertEqual(soup.body.get("data-wiki-title"), "ঢাকা")
+        link = soup.find("a", href=f"/wiki/{encoded_target}?mode=clean&font=naskh")
+        self.assertIsNotNone(link)
+        assert link is not None
+        link_ws = link.find_all("w")
+        self.assertEqual([w["data-b"] for w in link_ws], ["জরুরী", "ঢাকা"])
+        self.assertEqual([w["data-l"] for w in link_ws], ["l", "l"])
+        self.assertEqual(link_ws[0].get_text(), "ضروری")
+
+        g2p_w = soup.find("w", attrs={"data-b": "কমল"})
+        self.assertIsNotNone(g2p_w)
+        assert g2p_w is not None
+        self.assertEqual(g2p_w["data-l"], "g")
+        self.assertTrue(g2p_w.get("data-i"))
+
+        # Protected ASCII spans remain <bdi dir="ltr"> and not wrapped in <w>
+        bdi_texts = [b.get_text() for b in soup.find_all("bdi", attrs={"dir": "ltr"})]
+        self.assertIn("2026", bdi_texts)
+        self.assertIn("[1]", bdi_texts)
+
+        # Default interactive=False stays plain for backward compatibility
+        plain_html, _ = convert_wiki_html(sample_html, title="ঢাকা", engine=self.engine)
+        self.assertNotIn("<w ", plain_html)
+        self.assertNotIn("wiki-overlay.js", plain_html)
+        self.assertNotIn("wiki-overlay.css", plain_html)
+
+        # Prefix normalization + render_wiki_page_html forwarding
+        with patch("wiki_demo.fetch_bengali_wikipedia_html", return_value=sample_html):
+            rendered_html, _ = render_wiki_page_html(
+                title="ঢাকা",
+                engine=self.engine,
+                interactive=True,
+                max_bytes=500_000,
+                overlay_assets_prefix="/static/",
+            )
+        self.assertIn('href="/static/wiki-overlay.css"', rendered_html)
+        self.assertIn('src="/static/wiki-overlay.js"', rendered_html)
+        self.assertNotIn("//wiki-overlay.", rendered_html)
+
+    def test_interactive_mode_falls_back_to_plain_when_exceeding_max_bytes(self) -> None:
+        from wiki_demo import convert_wiki_html
+
+        repeated_sentence = "জরুরী ঢাকা এবং বাংলাদেশ এর খবরটা কমল।"
+        sample_html = (
+            "<!DOCTYPE html><html lang=\"bn\"><body>"
+            + "".join(f"<p>{repeated_sentence}</p>" for _ in range(30))
+            + "</body></html>"
+        )
+
+        plain_html, _ = convert_wiki_html(
+            sample_html, title="ঢাকা", engine=self.engine, interactive=False
+        )
+        interactive_html, inter_stats = convert_wiki_html(
+            sample_html, title="ঢাকা", engine=self.engine, interactive=True
+        )
+        plain_bytes = len(plain_html.encode("utf-8"))
+        interactive_bytes = len(interactive_html.encode("utf-8"))
+        self.assertFalse(inter_stats.interactive_fallback)
+        self.assertGreater(interactive_bytes, plain_bytes + 500)
+
+        # Pick max_bytes between plain (+ notice margin) and interactive size
+        limit = plain_bytes + 300
+        self.assertLess(limit, interactive_bytes)
+
+        fallback_html, fb_stats = convert_wiki_html(
+            sample_html,
+            title="ঢাকা",
+            engine=self.engine,
+            interactive=True,
+            max_bytes=limit,
+        )
+        fallback_bytes = len(fallback_html.encode("utf-8"))
+        self.assertLessEqual(fallback_bytes, limit)
+        self.assertNotIn("<w ", fallback_html)
+        self.assertIn("omitted", fallback_html.lower())
+        self.assertTrue(fb_stats.interactive_fallback)
+
+        # Large max_bytes keeps interactive markup intact
+        full_html, full_stats = convert_wiki_html(
+            sample_html,
+            title="ঢাকা",
+            engine=self.engine,
+            interactive=True,
+            max_bytes=interactive_bytes + 1000,
+        )
+        self.assertIn("<w ", full_html)
+        self.assertFalse(full_stats.interactive_fallback)
+
+    def test_extract_wiki_plain_text_skips_script_and_english_nodes(self) -> None:
+        from wiki_demo import extract_wiki_plain_text
+
+        sample_html = """<!DOCTYPE html>
+        <html lang="bn">
+          <head><title>ঢাকা হেড</title><style>.h { content: "গোপনস্টাইল"; }</style></head>
+          <body>
+            <!-- কমেন্টটেক্সট -->
+            <p>ঢাকা <a href="./বাংলাদেশ">বাংলাদেশ</a> এর রাজধানী।</p>
+            <p lang="en">English text with ইংরেজিশব্দ must be skipped.</p>
+            <div xml:lang="en"><span>এক্সএমএলইংরেজি</span></div>
+            <script>const secret = "স্ক্রিপ্টশব্দ";</script>
+            <style>.x { content: "স্টাইলশব্দ"; }</style>
+            <code>কোডশব্দ</code>
+            <math><mi>গণিতশব্দ</mi></math>
+            <pre>প্রিশব্দ</pre>
+            <p>জরুরী খবরটা এখানে আছে।</p>
+          </body>
+        </html>
+        """
+        extracted = extract_wiki_plain_text(sample_html)
+        for expected in ("ঢাকা", "বাংলাদেশ", "রাজধানী", "জরুরী", "খবরটা"):
+            self.assertIn(expected, extracted)
+        for forbidden in (
+            "ঢাকা হেড",
+            "গোপনস্টাইল",
+            "কমেন্টটেক্সট",
+            "English",
+            "ইংরেজিশব্দ",
+            "এক্সএমএলইংরেজি",
+            "স্ক্রিপ্টশব্দ",
+            "স্টাইলশব্দ",
+            "কোডশব্দ",
+            "গণিতশব্দ",
+            "প্রিশব্দ",
+        ):
+            self.assertNotIn(forbidden, extracted)
+
+
 if __name__ == "__main__":
     unittest.main()

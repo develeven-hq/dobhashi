@@ -1,0 +1,405 @@
+/* Dobhashi Interactive Wikipedia Overlay (zero-dependency)
+ * Matches Dobhashi's warm paper / ink / emerald palette.
+ */
+
+/* Sticky bar overlay buttons & badge */
+.db-overlay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.65rem;
+  background: #24221f;
+  color: #e9e5dc;
+  border: 1px solid #5a5650;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.db-overlay-btn:hover {
+  background: #33302b;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.db-overlay-btn.active,
+.db-overlay-btn[aria-pressed="true"] {
+  background: #0f4c3a;
+  border-color: #1f7a5e;
+  color: #ffffff;
+}
+
+.db-notes-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.65rem;
+  background: #24221f;
+  color: #e9d8a6 !important;
+  border: 1px solid #5a5650;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.db-notes-badge:hover {
+  background: #33302b;
+  text-decoration: none;
+}
+
+/* Interactive word token baseline */
+w[data-b] {
+  font: inherit;
+  color: inherit;
+  border-radius: 2px;
+  transition: background-color 120ms ease, outline-color 120ms ease;
+}
+
+/* Pure-CSS interlinear Bengali gloss */
+body.show-gloss w[data-b] {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: top;
+  line-height: 1.35;
+  margin: 0 0.08em 0.38em;
+}
+
+body.show-gloss.nastaliq w[data-b] {
+  line-height: 1.8;
+  margin-bottom: 0.45em;
+}
+
+body.show-gloss w[data-b]::after {
+  content: attr(data-b);
+  display: block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: "Noto Sans Bengali", system-ui, sans-serif;
+  font-size: 0.62rem;
+  line-height: 1.25;
+  color: #5a5650;
+  margin-top: 0.14em;
+  white-space: nowrap;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+body.show-gloss p,
+body.show-gloss li,
+body.show-gloss td,
+body.show-gloss th {
+  line-height: 2.35;
+}
+
+body.show-gloss.nastaliq p,
+body.show-gloss.nastaliq li,
+body.show-gloss.nastaliq td,
+body.show-gloss.nastaliq th {
+  line-height: 2.95;
+}
+
+/* Flag mode affordances */
+body.flag-mode w[data-b] {
+  cursor: crosshair;
+}
+
+body.flag-mode w[data-l="g"] {
+  border-bottom: 1px dotted #b45309;
+}
+
+body.flag-mode w[data-b]:hover {
+  background: rgba(15, 76, 58, 0.12);
+  outline: 1px dashed #0f4c3a;
+  outline-offset: 2px;
+}
+
+body.flag-mode a w[data-b]:hover {
+  text-decoration: none;
+}
+
+/* Flagged word marker */
+w.db-flagged {
+  background: #fef3c7;
+  border-bottom: 2px solid #b45309;
+  padding: 0 0.08em;
+}
+
+body.flag-mode w.db-flagged:hover {
+  background: #fde68a;
+  outline-color: #b45309;
+}
+
+/* Floating multi-word selection chip */
+.db-selection-chip {
+  position: fixed;
+  z-index: 950;
+  direction: ltr;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.36rem 0.7rem;
+  background: #171614;
+  color: #f6f4ef;
+  border: 1px solid #0f4c3a;
+  box-shadow: 3px 3px 0 rgba(23, 22, 20, 0.2);
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.db-selection-chip:hover {
+  background: #0f4c3a;
+}
+
+/* Flag popover card */
+.db-flag-popover {
+  position: fixed;
+  z-index: 1000;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  direction: ltr;
+  text-align: left;
+  background: #ffffff;
+  color: #171614;
+  border: 1px solid #1c1917;
+  box-shadow: 4px 4px 0 rgba(28, 25, 23, 0.16);
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.45;
+  padding: 0.85rem 0.95rem;
+}
+
+.db-popover-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.55rem;
+  margin-bottom: 0.65rem;
+  border-bottom: 1px solid #d6d2c9;
+}
+
+.db-popover-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0f4c3a;
+}
+
+.db-popover-close {
+  appearance: none;
+  border: 1px solid #d6d2c9;
+  background: #f6f4ef;
+  color: #171614;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  font-size: 1rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.db-popover-close:hover {
+  border-color: #1c1917;
+  background: #efece4;
+}
+
+.db-popover-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.65rem;
+  background: #f6f4ef;
+  border: 1px solid #d6d2c9;
+}
+
+.db-preview-label {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  color: #5a5650;
+  margin-bottom: 0.15rem;
+}
+
+.db-preview-bn {
+  font-family: "Noto Sans Bengali", system-ui, sans-serif;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #171614;
+  word-break: break-word;
+}
+
+.db-preview-pa {
+  direction: rtl;
+  text-align: right;
+  font-family: "Noto Naskh Arabic", "Noto Nastaliq Urdu", serif;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: #0f4c3a;
+  word-break: break-word;
+}
+
+.db-popover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: #5a5650;
+  margin-bottom: 0.65rem;
+}
+
+.db-meta-pill {
+  background: #e6f2ee;
+  color: #0f4c3a;
+  border: 1px solid #b6d6cb;
+  padding: 0.08rem 0.38rem;
+}
+
+.db-field {
+  margin-bottom: 0.6rem;
+}
+
+.db-field label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #171614;
+  margin-bottom: 0.25rem;
+}
+
+.db-field select,
+.db-field textarea {
+  width: 100%;
+  border: 1px solid #1c1917;
+  background: #ffffff;
+  color: #171614;
+  padding: 0.42rem 0.5rem;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  font-size: 0.84rem;
+}
+
+.db-field textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.db-field select:focus,
+.db-field textarea:focus {
+  outline: 2px solid #0f4c3a;
+  outline-offset: 1px;
+}
+
+.db-popover-error {
+  margin-bottom: 0.55rem;
+  padding: 0.38rem 0.5rem;
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #dc2626;
+  font-size: 0.78rem;
+}
+
+.db-popover-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.db-btn-primary,
+.db-btn-secondary {
+  padding: 0.42rem 0.8rem;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.db-btn-primary {
+  background: #0f4c3a;
+  color: #ffffff;
+  border: 1px solid #0a3629;
+}
+
+.db-btn-primary:hover:not(:disabled) {
+  background: #0a3629;
+}
+
+.db-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.db-btn-secondary {
+  background: #f6f4ef;
+  color: #171614;
+  border: 1px solid #d6d2c9;
+}
+
+.db-btn-secondary:hover {
+  border-color: #1c1917;
+  background: #efece4;
+}
+
+/* Toasts */
+.db-toast-container {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-width: min(360px, calc(100vw - 32px));
+  direction: ltr;
+  text-align: left;
+  pointer-events: none;
+}
+
+.db-toast {
+  pointer-events: auto;
+  padding: 0.55rem 0.8rem;
+  background: #171614;
+  color: #f6f4ef;
+  border-left: 4px solid #0f4c3a;
+  box-shadow: 3px 3px 0 rgba(23, 22, 20, 0.22);
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.db-toast.db-toast-success {
+  border-left-color: #10b981;
+}
+
+.db-toast.db-toast-info {
+  border-left-color: #d97706;
+}
+
+.db-toast.db-toast-error {
+  border-left-color: #dc2626;
+  background: #450a0a;
+}
+
+@media (max-width: 720px) {
+  .db-flag-popover {
+    left: 12px !important;
+    right: 12px !important;
+    width: auto;
+  }
+  .db-toast-container {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}

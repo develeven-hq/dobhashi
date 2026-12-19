@@ -53,6 +53,19 @@ SKIP_TAGS = frozenset(
 
 BENGALI_CHAR_RE = re.compile(r"[\u0980-\u09ff\u0964\u0965]")
 
+LAYER_SHORT_CODES: dict[str, str] = {
+    "phrase": "p",
+    "lexicon": "l",
+    "stem+suffix": "s",
+    "affix+root": "a",
+    "g2p_fallback": "g",
+}
+
+FALLBACK_SIZE_NOTICE = (
+    "Interactive Flag & Gloss spans were omitted because this article exceeds "
+    "the response size limit."
+)
+
 
 @dataclass
 class WikiConversionStats:
@@ -61,6 +74,8 @@ class WikiConversionStats:
     output_path: Path
     nodes_converted: int
     layer_counts: dict[str, int]
+    interactive: bool = False
+    interactive_fallback: bool = False
 
 
 class WikiFetchError(RuntimeError):
@@ -220,7 +235,22 @@ def _needs_ltr_bdi(seg: dict[str, str]) -> bool:
     return False
 
 
-def convert_wiki_html(
+def extract_wiki_plain_text(raw_html: str) -> str:
+    """Extract clean Bengali plain text from Wikipedia HTML, skipping excluded tags and non-Bengali nodes."""
+    soup = BeautifulSoup(raw_html, "html.parser")
+    body = soup.body if soup.body is not None else soup
+    chunks = [
+        str(node).strip()
+        for node in body.descendants
+        if isinstance(node, NavigableString)
+        and not isinstance(node, Comment)
+        and not _should_skip_node(node)
+    ]
+    non_empty = [c for c in chunks if c]
+    return re.sub(r"\s+", " ", " ".join(non_empty)).strip()
+
+
+def _convert_wiki_html_impl(
     raw_html: str,
     title: str,
     engine: DobhashiEngine,
@@ -230,8 +260,12 @@ def convert_wiki_html(
     proxy_prefix: str = "/wiki",
     custom_header_html: str | None = None,
     log_unknown: bool = True,
+    interactive: bool = False,
+    overlay_assets_prefix: str = "",
+    fallback_notice: str | None = None,
+    interactive_fallback: bool = False,
 ) -> tuple[str, WikiConversionStats]:
-    """Convert raw Bengali Wikipedia HTML into a standalone RTL Dobhashi HTML page."""
+    """Internal HTML conversion routine supporting optional interactive <w> token markup."""
     if mode not in ("clean", "vocalized"):
         raise ValueError("mode must be 'clean' or 'vocalized'")
     if font not in ("naskh", "nastaliq"):
@@ -280,11 +314,14 @@ def convert_wiki_html(
                 layer_counts[tok["source_layer"]] += 1
 
             # Build replacement fragment, wrapping protected non-Perso-Arabic tokens in <bdi dir="ltr">
+            # and optionally wrapping transliterated Bengali words/phrases in compact <w> spans.
             replacement_nodes: list[NavigableString | Tag] = []
             text_buffer: list[str] = []
 
             for seg in result.segments:
                 rendered = seg[mode]
+                layer = seg["source_layer"]
+                short_code = LAYER_SHORT_CODES.get(layer) if interactive else None
                 if _needs_ltr_bdi(seg):
                     if text_buffer:
                         replacement_nodes.append(NavigableString("".join(text_buffer)))
@@ -292,6 +329,19 @@ def convert_wiki_html(
                     bdi = soup.new_tag("bdi", attrs={"dir": "ltr"})
                     bdi.string = rendered
                     replacement_nodes.append(bdi)
+                elif short_code is not None:
+                    if text_buffer:
+                        replacement_nodes.append(NavigableString("".join(text_buffer)))
+                        text_buffer.clear()
+                    w_attrs: dict[str, str] = {
+                        "data-b": seg["original"],
+                        "data-l": short_code,
+                    }
+                    if layer == "g2p_fallback" and seg.get("ipa"):
+                        w_attrs["data-i"] = seg["ipa"]
+                    w_tag = soup.new_tag("w", attrs=w_attrs)
+                    w_tag.string = rendered
+                    replacement_nodes.append(w_tag)
                 else:
                     text_buffer.append(rendered)
 
@@ -320,6 +370,24 @@ def convert_wiki_html(
     body_class = "nastaliq" if font == "nastaliq" else ""
     safe_title = html_escape(title)
     safe_title_pa = html_escape(title_pa)
+
+    body_attrs = f'class="{body_class}"'
+    overlay_css_link = ""
+    overlay_js_script = ""
+    if interactive:
+        body_attrs += f' data-wiki-title="{safe_title}"'
+        asset_prefix = overlay_assets_prefix.rstrip("/")
+        css_href = html_escape(f"{asset_prefix}/wiki-overlay.css", quote=True)
+        js_src = html_escape(f"{asset_prefix}/wiki-overlay.js", quote=True)
+        overlay_css_link = f'\n  <link rel="stylesheet" href="{css_href}">'
+        overlay_js_script = f'\n  <script src="{js_src}" defer></script>'
+
+    fallback_notice_html = ""
+    if fallback_notice:
+        safe_notice = html_escape(fallback_notice)
+        fallback_notice_html = (
+            f'\n    <div class="dobhashi-fallback-notice" role="status">{safe_notice}</div>'
+        )
 
     header_block = (
         custom_header_html
@@ -511,6 +579,17 @@ def convert_wiki_html(
       background: #f6f4ef;
       border: 1px solid var(--border);
     }}
+    .dobhashi-fallback-notice {{
+      direction: ltr;
+      text-align: left;
+      font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      font-size: 0.82rem;
+      color: #78350f;
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      padding: 0.45rem 0.7rem;
+      margin-bottom: 1rem;
+    }}
     a {{ color: var(--accent); text-decoration: none; }}
     a:hover {{ text-decoration: underline; }}
     bdi[dir="ltr"] {{
@@ -556,9 +635,9 @@ def convert_wiki_html(
       main.dobhashi-article {{ padding: 1.1rem; margin: 0.75rem; }}
       table.infobox {{ float: none; width: 100%; margin-right: 0; }}
     }}
-  </style>
+  </style>{overlay_css_link}
 </head>
-<body class="{body_class}">
+<body {body_attrs}>
 {header_block}
   <main class="dobhashi-article">
     <h1 class="dobhashi-title">{safe_title_pa}</h1>
@@ -567,9 +646,9 @@ def convert_wiki_html(
       · Mode: {mode} · Font: {font} · Nodes: {nodes_converted} · Tokens: {total_tokens}
       (Lexicon/Phrase: {lex_hits}, Stem+Suffix: {suffix_hits}, G2P: {g2p_hits})
       · <a href="{source_url}" target="_blank" rel="noopener noreferrer">Source on bn.wikipedia.org</a>
-    </div>
+    </div>{fallback_notice_html}
     {body_inner}
-  </main>
+  </main>{overlay_js_script}
 </body>
 </html>
 """
@@ -579,8 +658,69 @@ def convert_wiki_html(
         output_path=Path(""),
         nodes_converted=nodes_converted,
         layer_counts=dict(layer_counts),
+        interactive=interactive,
+        interactive_fallback=interactive_fallback,
     )
     return standalone_html, stats
+
+
+def convert_wiki_html(
+    raw_html: str,
+    title: str,
+    engine: DobhashiEngine,
+    mode: str = "clean",
+    font: str = "naskh",
+    link_mode: str = "external",
+    proxy_prefix: str = "/wiki",
+    custom_header_html: str | None = None,
+    log_unknown: bool = True,
+    interactive: bool = False,
+    max_bytes: int | None = None,
+    overlay_assets_prefix: str = "",
+) -> tuple[str, WikiConversionStats]:
+    """Convert raw Bengali Wikipedia HTML into a standalone RTL Dobhashi HTML page.
+
+    When ``interactive=True``, transliterated words and phrases are wrapped in
+    compact ``<w data-b="..." data-l="...">`` spans (with ``data-i`` for G2P
+    fallback tokens) and overlay assets are injected. If ``max_bytes`` is set
+    and the interactive UTF-8 payload exceeds ``max_bytes``, automatically falls
+    back to plain non-interactive rendering with a notice banner.
+    """
+    html_out, stats = _convert_wiki_html_impl(
+        raw_html=raw_html,
+        title=title,
+        engine=engine,
+        mode=mode,
+        font=font,
+        link_mode=link_mode,
+        proxy_prefix=proxy_prefix,
+        custom_header_html=custom_header_html,
+        log_unknown=log_unknown,
+        interactive=interactive,
+        overlay_assets_prefix=overlay_assets_prefix,
+    )
+    if (
+        interactive
+        and max_bytes is not None
+        and len(html_out.encode("utf-8")) > max_bytes
+    ):
+        plain_html, plain_stats = _convert_wiki_html_impl(
+            raw_html=raw_html,
+            title=title,
+            engine=engine,
+            mode=mode,
+            font=font,
+            link_mode=link_mode,
+            proxy_prefix=proxy_prefix,
+            custom_header_html=custom_header_html,
+            log_unknown=False,
+            interactive=False,
+            overlay_assets_prefix=overlay_assets_prefix,
+            fallback_notice=FALLBACK_SIZE_NOTICE,
+            interactive_fallback=True,
+        )
+        return plain_html, plain_stats
+    return html_out, stats
 
 
 def render_wiki_page_html(
@@ -593,6 +733,9 @@ def render_wiki_page_html(
     custom_header_html: str | None = None,
     user_agent: str = DEFAULT_USER_AGENT,
     log_unknown: bool = False,
+    interactive: bool = False,
+    max_bytes: int | None = None,
+    overlay_assets_prefix: str = "",
 ) -> tuple[str, WikiConversionStats]:
     """Fetch a Bengali Wikipedia page and return its converted RTL HTML string."""
     raw_html = fetch_bengali_wikipedia_html(title=title, user_agent=user_agent)
@@ -606,6 +749,9 @@ def render_wiki_page_html(
         proxy_prefix=proxy_prefix,
         custom_header_html=custom_header_html,
         log_unknown=log_unknown,
+        interactive=interactive,
+        max_bytes=max_bytes,
+        overlay_assets_prefix=overlay_assets_prefix,
     )
 
 
