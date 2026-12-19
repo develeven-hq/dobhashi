@@ -272,8 +272,8 @@ class DobhashiEngine:
         with self._lock:
             self._cache_revision = -1
             self._cache_db_revision = -1
-            snap = self._load_snapshot()
             db_rev = self.db.get_lexicon_revision()
+            snap = self._load_snapshot()
             (
                 self._cache_lexicon,
                 self._cache_canonical,
