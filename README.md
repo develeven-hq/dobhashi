@@ -150,7 +150,7 @@ Take this single natural Bengali sentence that exercises **every layer** in the 
 | 6 | `জরুরী` | `lexicon` | ضروری | ضَرُورِی | `dʒoruri` | Exact `জরুরী` missed, so variant folding (`ী` → `ি`) found curated Arabic root `জরুরি` (`ضروری`) in Layer 4. |
 | 7 | `বেআইনি` | `affix+root` | بےآئینی | بےآئِینِی | `be+ain+i` | Layer 5b matched prefix `বে-` (`بے`), Persian root `আইন` (`آئین`), and suffix `-ি` (`ی`). `ے` is non-left-joining so no ZWNJ is needed before `آ`; `ی` direct-joins after `ن`. |
 | 8 | `খবরগুলোর` | `stem+suffix` | خبرگلور | خَبَرگُلور | `kʰɔbor+gulor` | Stripped suffix `-গুলোর` (`گلور`) and matched Arabic root `খবর` (`خبر`). `ر` is non-left-joining so `گلور` sits flush without ZWNJ. |
-| 9 | `জন্য` | `g2p_fallback` | جونو | جونّو | `dʒonno` | Medial `য`-ফলা (`ন্য`) geminates `ন` (`ন` + tashdid `ّ` in vocalized mode), triggers `অ → o` vowel harmony on `জ`, and preserves final inherent `অ` as `/o/` (`و`). |
+| 9 | `জন্য` | `g2p_fallback` | جونو | جونّو | `dʒonno` | Medial `য`-ফলা (`ন্য`) geminates `ন` (`ن` + tashdid `ّ` in vocalized mode), triggers `অ → o` vowel harmony on `জ`, and preserves final inherent `অ` as `/o/` (`و`). |
 | 10 | `বই` | `g2p_fallback` | بوئی | بوئِی | `boi` | `ই` raises preceding `অ` to `/o/` (`و`). Adjacent vowel hiatus (`o` + `i`) inserts a hamza carrier (`ئی`). |
 | 11 | `পড়ি` | `g2p_fallback` | پوڑی | پوڑِی | `poɽi` | Normalization turns decomposed `ড়` into `U+09DC`; `ি` raises `অ` to `/o/` (`و`); `ড়` maps to retroflex flap `ڑ`. |
 | 12 | `https://example.com` | `protected` | `https://example.com` | `https://example.com` | — | Matched as URL in Layer 2 and kept untouched in LTR order. |
@@ -298,7 +298,7 @@ Every Bengali consonant without an explicit vowel sign (`কার`), explicit `
 | **`ম`-ফলা** (`C + ম`) | Silent + nasalizes following vowel | Pronounced `/m/` after `গ, ঙ, ট, ণ, ন, ম, ল`; otherwise geminates C + nasalizes vowel | `জন্ম` → `/dʒɔnmo/` (`جنمو`), `পদ্ম` → `/pɔddõ/` (`پدوں` / `پَدّوں`) |
 | **`র`-ফলা** (`C + র`) | C + `/r/` (rounds inherent `অ` → `/o/`) | C + `/r/` (sibilant assimilates to `/s/`) | `প্রথম` → `/protʰom/` (`پروتھوم`) |
 | **Identical pair** (`CC`) | Single geminate C | Single geminate C | Adjacent duplicate consonants collapse to one geminate |
-| **3+ cluster ending in `য`/`ব`/`ম`** | Trailing phala dropped (`ম` nasalizes vowel) | Trailing phala dropped (`ম` nasalizes vowel) | e.g., `স্ত্র`, `ন্ত্ব`, `স্ত্য` |
+| **3+ cluster ending in `য`/`ব`/`ম`** | Trailing phala dropped (`ম` nasalizes vowel) | Trailing phala dropped (`ম` nasalizes vowel) | `স্বাস্থ্য` (`স+থ+য`) → `/ʃastʰo/` (`شاستھو`), `সন্ধ্যা` (`ন+ধ+য`) → `/ʃondʰa/` (`شوندھا`), `সান্ত্বনা` (`ন+ত+ব`) → `/ʃantɔna/` (`شانتنا`) |
 
 ### 4. Sibilant Assimilation
 

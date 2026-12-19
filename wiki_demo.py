@@ -32,7 +32,7 @@ WIKI_REST_BASE = "https://bn.wikipedia.org/api/rest_v1/page/html/"
 WIKI_WEB_BASE = "https://bn.wikipedia.org/wiki/"
 DEFAULT_USER_AGENT = os.environ.get(
     "DOBHASHI_WIKI_USER_AGENT",
-    "DobhashiDemo/1.0 (https://github.com/Obscyra/dobhashi; dobhashi@users.noreply.github.com)",
+    "DobhashiDemo/1.0 (https://github.com/develeven-hq/dobhashi; dobhashi@users.noreply.github.com)",
 )
 
 SKIP_TAGS = frozenset(

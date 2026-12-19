@@ -20,8 +20,8 @@ Overwrite this file on substantive state-changing tasks. Keep it concise (`<= 70
 
 ## Active Focus
 
-- Finalizing Task 11 (living `README.md`, `scripts/sync_readme.py`, shared `docs/memory/`, `GEMINI.md`, and `teammate_prompt.md`).
-- Next step: Task 12 final end-to-end review / deployment readiness check.
+- Living documentation (`README.md`, `scripts/sync_readme.py`), shared `docs/memory/`, `GEMINI.md`, and `teammate_prompt.md` are complete and gated in CI.
+- Next milestone: public repo publication, Vercel deployment, and Cloudflare Access setup.
 
 ## Open Notes / Risks
 
