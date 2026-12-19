@@ -51,17 +51,10 @@ class AIProviderError(RuntimeError):
 
 
 def _is_unsafe_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    if (
-        ip.is_private
-        or ip.is_loopback
-        or ip.is_link_local
-        or ip.is_reserved
-        or ip.is_multicast
-        or ip.is_unspecified
-    ):
+    if not ip.is_global:
         return True
     mapped = getattr(ip, "ipv4_mapped", None)
-    if mapped is not None and _is_unsafe_ip(mapped):
+    if mapped is not None and not mapped.is_global:
         return True
     return False
 
@@ -90,8 +83,9 @@ def validate_ai_base_url(url: str, *, allow_localhost: bool = False) -> str:
 
     Enforces HTTPS (unless ``allow_localhost=True`` and the host is an explicit
     loopback literal/name), forbids embedded userinfo/query/fragment components,
-    and rejects private, loopback, link-local, reserved, multicast, and
-    unspecified IP targets both for raw literals and resolved DNS records.
+    and rejects all non-global IP targets (private, loopback, link-local,
+    CGNAT RFC 6598, reserved, multicast, unspecified) both for raw literals
+    and resolved DNS records.
     """
     if not isinstance(url, str):
         raise ValueError("AI base URL must be a string.")
@@ -201,12 +195,15 @@ def _request_with_retry(
         if remaining <= 0.0:
             raise AIProviderError("AI provider request timed out.")
         req_timeout = min(remaining, _MAX_TIMEOUT_SECONDS)
+        connect_t = min(5.0, req_timeout / 2.0)
+        read_t = req_timeout - connect_t
+        timeout_tuple = (connect_t, read_t)
         try:
             if method == "GET":
                 response = sender(
                     url,
                     headers=headers,
-                    timeout=req_timeout,
+                    timeout=timeout_tuple,
                     allow_redirects=False,
                 )
             else:
@@ -214,7 +211,7 @@ def _request_with_retry(
                     url,
                     headers=headers,
                     json=json_payload,
-                    timeout=req_timeout,
+                    timeout=timeout_tuple,
                     allow_redirects=False,
                 )
         except requests.RequestException as exc:

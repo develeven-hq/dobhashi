@@ -985,6 +985,7 @@ class TestAINimClient(unittest.TestCase):
             "http://169.254.169.254/latest",
             "https://169.254.169.254/v1",
             "https://10.0.0.1/v1",
+            "https://100.64.0.1/v1",
             "https://127.0.0.1/v1",
             "https://[::1]/v1",
             "https://0.0.0.0/v1",
@@ -1015,6 +1016,10 @@ class TestAINimClient(unittest.TestCase):
             validate_ai_base_url("http://10.0.0.5:8080/v1", allow_localhost=True)
         with self.assertRaises(ValueError):
             validate_ai_base_url("http://169.254.169.254/latest", allow_localhost=True)
+        with self.assertRaises(ValueError):
+            validate_ai_base_url("https://100.64.0.1/v1", allow_localhost=True)
+        with self.assertRaises(ValueError):
+            validate_ai_base_url("https://[::ffff:100.64.0.1]/v1", allow_localhost=True)
 
         # Valid prod HTTPS URL and explicit loopback dev URLs
         with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")):
@@ -1113,7 +1118,14 @@ class TestAINimClient(unittest.TestCase):
         call_kwargs = mock_get.call_args.kwargs
         self.assertEqual(call_kwargs["headers"]["Authorization"], "Bearer nvapi-test-secret")
         self.assertFalse(call_kwargs["allow_redirects"])
-        self.assertLessEqual(call_kwargs["timeout"], 25.0)
+        timeout_arg = call_kwargs["timeout"]
+        self.assertIsInstance(timeout_arg, tuple)
+        self.assertEqual(len(timeout_arg), 2)
+        connect_t, read_t = timeout_arg
+        self.assertGreater(connect_t, 0.0)
+        self.assertGreater(read_t, 0.0)
+        self.assertLessEqual(connect_t, 5.0)
+        self.assertLessEqual(connect_t + read_t, 15.0)
 
         # Redirect must be blocked as SSRF defense
         redir_resp = MagicMock()
@@ -1246,7 +1258,14 @@ class TestAINimClient(unittest.TestCase):
         call_kwargs = mock_post.call_args.kwargs
         self.assertEqual(call_kwargs["headers"]["Authorization"], "Bearer nvapi-suggest-secret")
         self.assertFalse(call_kwargs["allow_redirects"])
-        self.assertLessEqual(call_kwargs["timeout"], 25.0)
+        timeout_arg = call_kwargs["timeout"]
+        self.assertIsInstance(timeout_arg, tuple)
+        self.assertEqual(len(timeout_arg), 2)
+        connect_t, read_t = timeout_arg
+        self.assertGreater(connect_t, 0.0)
+        self.assertGreater(read_t, 0.0)
+        self.assertLessEqual(connect_t, 5.0)
+        self.assertLessEqual(connect_t + read_t, 25.0)
         sent_messages = call_kwargs["json"]["messages"]
         combined_text = "\n".join(m["content"] for m in sent_messages)
         self.assertIn("CUSTOM_STYLE_RULE_XYZ", combined_text)
