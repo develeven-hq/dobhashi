@@ -91,6 +91,7 @@ class CloudflareAccessVerifier:
         allowed_emails: frozenset[str] | Iterable[str] = frozenset(),
         jwks_ttl: float = 3600.0,
         timeout: float = 10.0,
+        min_refresh_interval: float = 30.0,
     ) -> None:
         normalized_domain = normalize_team_domain(team_domain)
         normalized_aud = audience.strip()
@@ -106,8 +107,11 @@ class CloudflareAccessVerifier:
         self.allowed_emails = parse_allowed_emails(allowed_emails)
         self.jwks_ttl = float(jwks_ttl)
         self.timeout = float(timeout)
+        self.min_refresh_interval = max(0.0, float(min_refresh_interval))
 
         self._lock = threading.Lock()
+        self._refresh_cond = threading.Condition(self._lock)
+        self._refresh_in_flight = False
         self._jwks_keys: dict[str, dict[str, Any]] = {}
         self._jwks_fetched_at: float = 0.0
 
@@ -129,8 +133,8 @@ class CloudflareAccessVerifier:
             )
         return payload
 
-    def _refresh_jwks_locked(self) -> None:
-        payload = self._fetch_jwks()
+    @staticmethod
+    def _parse_jwks_keys(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
         keys: dict[str, dict[str, Any]] = {}
         for entry in payload.get("keys", []):
             if not isinstance(entry, dict):
@@ -138,19 +142,55 @@ class CloudflareAccessVerifier:
             kid = entry.get("kid")
             if isinstance(kid, str) and kid.strip() and entry.get("kty") == "RSA":
                 keys[kid.strip()] = entry
-        self._jwks_keys = keys
-        self._jwks_fetched_at = time.monotonic()
+        return keys
 
     def _get_signing_key(self, kid: str) -> Any:
+        jwk: dict[str, Any] | None = None
+        should_fetch = False
+
         with self._lock:
-            cache_fresh = bool(self._jwks_keys) and (
-                time.monotonic() - self._jwks_fetched_at < self.jwks_ttl
-            )
-            jwk = self._jwks_keys.get(kid) if cache_fresh else None
-            if jwk is None:
-                # Refresh once on cold/expired cache or unknown kid (key rotation)
-                self._refresh_jwks_locked()
+            now = time.monotonic()
+            has_cache = self._jwks_fetched_at > 0.0 and bool(self._jwks_keys)
+            cache_fresh = has_cache and (now - self._jwks_fetched_at < self.jwks_ttl)
+
+            if cache_fresh and kid in self._jwks_keys:
+                jwk = self._jwks_keys[kid]
+            elif cache_fresh and (now - self._jwks_fetched_at < self.min_refresh_interval):
+                # Enforce cooldown so unknown kids cannot storm the certs endpoint
+                jwk = None
+            elif self._refresh_in_flight:
+                if cache_fresh:
+                    # Unknown kid while a refresh is already running: fail fast
+                    jwk = None
+                else:
+                    # Cold start / expired cache: coalesce behind in-flight fetch
+                    self._refresh_cond.wait()
+                    if self._jwks_fetched_at == 0.0 and not self._jwks_keys:
+                        raise HTTPException(
+                            status_code=503,
+                            detail="Unable to fetch Cloudflare Access signing keys",
+                        )
+                    jwk = self._jwks_keys.get(kid)
+            else:
+                self._refresh_in_flight = True
+                should_fetch = True
+
+        if should_fetch:
+            try:
+                payload = self._fetch_jwks()
+                new_keys = self._parse_jwks_keys(payload)
+            except BaseException:
+                with self._lock:
+                    self._refresh_in_flight = False
+                    self._refresh_cond.notify_all()
+                raise
+            with self._lock:
+                self._jwks_keys = new_keys
+                self._jwks_fetched_at = time.monotonic()
+                self._refresh_in_flight = False
+                self._refresh_cond.notify_all()
                 jwk = self._jwks_keys.get(kid)
+
         if jwk is None:
             raise HTTPException(status_code=401, detail="Unknown Cloudflare Access signing key")
         try:

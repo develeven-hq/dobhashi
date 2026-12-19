@@ -607,6 +607,7 @@ class TestCloudflareAuth(unittest.TestCase):
             audience="expected-aud",
             allowed_emails=frozenset({"alice@example.com"}),
             jwks_ttl=3600.0,
+            min_refresh_interval=0.0,
         )
         now = int(time.time())
 
@@ -688,6 +689,102 @@ class TestCloudflareAuth(unittest.TestCase):
                 verifier.verify_token(unknown_token)
             self.assertEqual(ctx.exception.status_code, 401)
             self.assertEqual(mock_miss.call_count, 1)
+
+    def test_jwks_refetch_cooldown_and_non_blocking_cached_reads(self) -> None:
+        import threading
+        import time
+        from fastapi import HTTPException
+        from auth import CloudflareAccessVerifier
+
+        private_key_1, jwk_1 = self._generate_rsa_jwk("kid-1")
+        private_key_2, jwk_2 = self._generate_rsa_jwk("kid-2")
+        private_key_bogus, _ = self._generate_rsa_jwk("kid-bogus")
+        verifier = CloudflareAccessVerifier(
+            team_domain="example-team.cloudflareaccess.com",
+            audience="expected-aud",
+            allowed_emails=frozenset({"alice@example.com"}),
+            jwks_ttl=3600.0,
+            min_refresh_interval=30.0,
+        )
+        now = int(time.time())
+
+        def make_token(priv, kid: str) -> str:
+            return self._sign_token(
+                priv,
+                kid=kid,
+                payload={
+                    "aud": ["expected-aud"],
+                    "iss": "https://example-team.cloudflareaccess.com",
+                    "exp": now + 300,
+                    "email": "alice@example.com",
+                },
+            )
+
+        tok_1 = make_token(private_key_1, "kid-1")
+        tok_2 = make_token(private_key_2, "kid-2")
+        tok_bogus = make_token(private_key_bogus, "kid-bogus")
+
+        clock = [100.0]
+
+        def fake_monotonic() -> float:
+            return clock[0]
+
+        # (a) Cold start fetches once; unknown kids within cooldown return 401 without refetching
+        with patch("auth.time.monotonic", side_effect=fake_monotonic), patch.object(
+            verifier,
+            "_fetch_jwks",
+            side_effect=[{"keys": [jwk_1]}, {"keys": [jwk_1, jwk_2]}],
+        ) as mock_fetch:
+            self.assertEqual(verifier.verify_token(tok_1).email, "alice@example.com")
+            self.assertEqual(mock_fetch.call_count, 1)
+
+            clock[0] = 110.0  # Still inside 30s cooldown
+            for _ in range(5):
+                with self.assertRaises(HTTPException) as ctx:
+                    verifier.verify_token(tok_bogus)
+                self.assertEqual(ctx.exception.status_code, 401)
+            self.assertEqual(mock_fetch.call_count, 1)
+
+            # (b) After cooldown elapses, rotated kid triggers one refetch and succeeds
+            clock[0] = 131.0
+            self.assertEqual(verifier.verify_token(tok_2).email, "alice@example.com")
+            self.assertEqual(mock_fetch.call_count, 2)
+
+        # (c) Valid cached reads do not block behind an in-flight refresh
+        private_key_3, jwk_3 = self._generate_rsa_jwk("kid-3")
+        tok_3 = make_token(private_key_3, "kid-3")
+        fetch_started = threading.Event()
+        allow_finish = threading.Event()
+        results: dict[str, str] = {}
+        errors: list[BaseException] = []
+
+        def slow_fetch() -> dict:
+            fetch_started.set()
+            allow_finish.wait(timeout=5.0)
+            return {"keys": [jwk_1, jwk_2, jwk_3]}
+
+        def refresh_worker() -> None:
+            try:
+                results["rotated"] = verifier.verify_token(tok_3).email
+            except BaseException as exc:  # pragma: no cover - surfaced in assertion
+                errors.append(exc)
+
+        with patch("auth.time.monotonic", return_value=200.0), patch.object(
+            verifier,
+            "_fetch_jwks",
+            side_effect=slow_fetch,
+        ):
+            t = threading.Thread(target=refresh_worker)
+            t.start()
+            self.assertTrue(fetch_started.wait(timeout=2.0))
+            # While refresh_worker is blocked in slow_fetch, cached kid-1 must succeed immediately
+            self.assertEqual(verifier.verify_token(tok_1).email, "alice@example.com")
+            allow_finish.set()
+            t.join(timeout=2.0)
+            self.assertFalse(t.is_alive())
+
+        self.assertEqual(errors, [])
+        self.assertEqual(results.get("rotated"), "alice@example.com")
 
     def test_extract_cf_access_token_header_then_cookie(self) -> None:
         from auth import extract_cf_access_token
