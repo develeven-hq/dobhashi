@@ -4,7 +4,7 @@ Supports:
 - **SQLite** (local dev, CLI, tests, and Vercel ``/tmp`` fallback)
 - **PostgreSQL** (Neon Postgres via ``DATABASE_URL`` / ``DATABASE_URL_POOLED`` on Vercel)
 
-Manages six tables:
+Manages ten tables:
 1. ``lexicon_entries`` — Curated Arabic/Persian roots, phrases, and irregulars
    (indexed by exact ``bn_word`` and variant-folded ``bn_canonical``).
 2. ``prefix_rules`` — Productive Perso-Arabic prefixes (বে-, বদ-, না-, গর-, লা-...).
@@ -12,10 +12,15 @@ Manages six tables:
 4. ``review_queue`` — Auto-logged unseen words that fell through to G2P fallback.
 5. ``app_meta`` — Key/value metadata storing ``seed_hash`` and ``lexicon_revision``.
 6. ``deleted_seeds`` — Tombstones preventing deleted seed rows from resurrecting.
+7. ``correction_notes`` — Collaborative workbench notes for flagged words.
+8. ``note_comments`` — Discussion threads attached to ``correction_notes``.
+9. ``golden_tests`` — Regression test cases managed in the workbench.
+10. ``workbench_settings`` — AI/orthography settings (Fernet-encrypted API key).
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -126,6 +131,229 @@ class ReviewItem:
     ipa_guess: str
     seen_count: int
     sample_sentence: str
+
+
+@dataclass(frozen=True)
+class CorrectionNote:
+    id: int
+    bn_word: str
+    current_pa_clean: str
+    current_pa_vocalized: str
+    source_layer: str
+    ipa_guess: str
+    context_sentence: str
+    source_page: str
+    error_type: str
+    note: str
+    flagged_by: str
+    flag_count: int
+    status: str
+    ai_pa_clean: str = ""
+    ai_pa_vocalized: str = ""
+    ai_ipa: str = ""
+    ai_origin: str = ""
+    ai_category: str = ""
+    ai_save_mode: str = ""
+    ai_root_bn: str = ""
+    ai_root_pa_clean: str = ""
+    ai_root_pa_vocalized: str = ""
+    ai_confidence: float | None = None
+    ai_reasoning: str = ""
+    ai_model: str = ""
+    ai_error: str = ""
+    resolved_bn_word: str = ""
+    resolved_pa_clean: str = ""
+    resolved_by: str = ""
+    resolved_at: str = ""
+    created_at: str = ""
+    updated_at: str = ""
+
+
+@dataclass(frozen=True)
+class NoteComment:
+    id: int
+    note_id: int
+    author_email: str
+    body: str
+    created_at: str
+
+
+@dataclass(frozen=True)
+class GoldenTest:
+    id: int
+    bn_input: str
+    expected_clean: str
+    expected_vocalized: str
+    category: str
+    notes: str
+    created_by: str
+    created_at: str
+    updated_at: str
+
+
+DEFAULT_ORTHOGRAPHY_STYLE_GUIDE: str = """Dobhashi (Bengali-to-Perso-Arabic / Urdu-Shahmukhi Unicode) Orthography Style Guide:
+1. Aspirated stops: base consonant + Do-Chashmi He (ھ, U+06BE): খ→کھ, ঘ→گھ, ছ→چھ, ঝ→جھ, ঠ→ٹھ, ঢ→ڈھ, থ→تھ, ধ→دھ, ফ→پھ, ভ→بھ, ঢ়→ڑھ.
+2. Retroflexes & flaps: ট→ٹ, ড→ڈ, ড়→ڑ.
+3. Nasalization (chandrabindu ঁ): Noon Ghunna (ں, U+06BA).
+4. Sibilants: /ʃ/→ش; assimilated /s/ before dental/alveolar consonants (ত, থ, ন, র, ল)→س.
+5. Etymological Perso-Arabic loans: preserve authentic Arabic/Persian consonants (ق, خ, غ, ف, ز/ذ/ض/ظ, ع, ح, ص/ث, ط) in curated lexicon entries instead of naive phonetic fallbacks.
+6. Word-initial vowels (Alif carrier ا): আ→آ, অ→ا (اَ vocalized), ই/ঈ→ای (اِی, or اِ before geminate/cluster), উ/ঊ→او (اُو, or اُ before geminate/cluster), এ→اے, অ্যা→اے (اَے), ও→او, ঐ→اوئی, ঔ→اوؤ.
+7. Medial & final vowels: clean mode omits short medial /ɔ/ (natural abjad); vocalized mode uses explicit zabar (َ), zer (ِ), pesh (ُ), and tashdid (ّ). Word-final /ɔ/→ہ (َہ), word-final /e/ and vowel-final glide /j/→ے. Vowel hiatus uses hamza carriers (ئی, ؤ, ئے).
+8. Conjuncts & gemination: medial য-ফলা, ব-ফলা, and ম-ফলা (except after গ, ঙ, ট, ণ, ন, ম, ল) geminate the consonant (ّ in vocalized mode). Initial ক্ষ→کھ, medial ক্ষ→کّھ. Initial জ্ঞ→/gæ̃/, medial জ্ঞ→/ggɔ̃/ (or /ggæ̃/ before া).
+9. Normalization & affixes: apply NFC + precomposed nukta forms (য় U+09DF, ড় U+09DC, ঢ় U+09DD) and fold Bangla Academy vowel variants (ী→ি, ূ→ু, ঈ→ই, ঊ→উ) for lookup. Keep productive Perso-Arabic prefixes (বে-, বদ-, না-, গর-, লা-, খোশ-, হাম-) and attach Bengali suffixes cleanly (using ZWNJ U+200C where needed)."""
+
+DEFAULT_WORKBENCH_SETTINGS: dict[str, Any] = {
+    "ai_trigger_mode": "auto",
+    "ai_base_url": "https://integrate.api.nvidia.com/v1",
+    "ai_model": "nvidia/llama-3.3-nemotron-super-49b-v1",
+    "ai_few_shot_enabled": True,
+    "ai_few_shot_count": 12,
+    "orthography_style_guide": DEFAULT_ORTHOGRAPHY_STYLE_GUIDE,
+}
+
+_ENC_PREFIX = "enc:"
+_NOTE_COLUMNS = (
+    "id, bn_word, current_pa_clean, current_pa_vocalized, source_layer, ipa_guess, "
+    "context_sentence, source_page, error_type, note, flagged_by, flag_count, status, "
+    "ai_pa_clean, ai_pa_vocalized, ai_ipa, ai_origin, ai_category, ai_save_mode, "
+    "ai_root_bn, ai_root_pa_clean, ai_root_pa_vocalized, ai_confidence, ai_reasoning, "
+    "ai_model, ai_error, resolved_bn_word, resolved_pa_clean, resolved_by, "
+    "resolved_at, created_at, updated_at"
+)
+
+
+def _fernet_from_secret() -> Any | None:
+    secret = os.environ.get("DOBHASHI_SETTINGS_SECRET", "").strip()
+    if not secret:
+        return None
+    from cryptography.fernet import Fernet
+
+    digest = hashlib.sha256(secret.encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def _encrypt_api_key(raw_key: str) -> str:
+    fernet = _fernet_from_secret()
+    if fernet is None:
+        return raw_key
+    token = fernet.encrypt(raw_key.encode("utf-8")).decode("ascii")
+    return f"{_ENC_PREFIX}{token}"
+
+
+def _decrypt_api_key(stored_value: str) -> tuple[str, bool]:
+    """Return ``(plaintext_or_empty, ok)`` for a stored API key."""
+    if not stored_value.startswith(_ENC_PREFIX):
+        return stored_value, True
+    fernet = _fernet_from_secret()
+    if fernet is None:
+        return "", False
+    from cryptography.fernet import InvalidToken
+
+    try:
+        raw = fernet.decrypt(stored_value[len(_ENC_PREFIX):].encode("ascii")).decode("utf-8")
+        return raw, True
+    except (InvalidToken, ValueError):
+        return "", False
+
+
+def _mask_api_key_hint(raw_key: str) -> str:
+    if not raw_key:
+        return ""
+    if len(raw_key) >= 4:
+        return f"••••{raw_key[-4:]}"
+    return "••••"
+
+
+def _parse_bool_setting(val: Any) -> bool:
+    if isinstance(val, bool):
+        return val
+    return str(val).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _serialize_setting(key: str, val: Any) -> str:
+    if key == "ai_few_shot_enabled":
+        return "true" if _parse_bool_setting(val) else "false"
+    if key == "ai_few_shot_count":
+        return str(max(0, int(val)))
+    if key == "ai_trigger_mode":
+        return str(val).strip().lower() or "auto"
+    if key == "orthography_style_guide":
+        return str(val)
+    return str(val).strip()
+
+
+def _deserialize_setting(key: str, raw: str) -> Any:
+    if key == "ai_few_shot_enabled":
+        return _parse_bool_setting(raw)
+    if key == "ai_few_shot_count":
+        try:
+            return max(0, int(raw))
+        except ValueError:
+            return DEFAULT_WORKBENCH_SETTINGS["ai_few_shot_count"]
+    return raw
+
+
+def _row_to_note(row: Any) -> CorrectionNote:
+    conf_raw = row["ai_confidence"]
+    conf = float(conf_raw) if conf_raw is not None else None
+    return CorrectionNote(
+        id=int(row["id"]),
+        bn_word=row["bn_word"],
+        current_pa_clean=row["current_pa_clean"],
+        current_pa_vocalized=row["current_pa_vocalized"],
+        source_layer=row["source_layer"],
+        ipa_guess=row["ipa_guess"],
+        context_sentence=row["context_sentence"],
+        source_page=row["source_page"],
+        error_type=row["error_type"],
+        note=row["note"],
+        flagged_by=row["flagged_by"],
+        flag_count=int(row["flag_count"]),
+        status=row["status"],
+        ai_pa_clean=row["ai_pa_clean"],
+        ai_pa_vocalized=row["ai_pa_vocalized"],
+        ai_ipa=row["ai_ipa"],
+        ai_origin=row["ai_origin"],
+        ai_category=row["ai_category"],
+        ai_save_mode=row["ai_save_mode"],
+        ai_root_bn=row["ai_root_bn"],
+        ai_root_pa_clean=row["ai_root_pa_clean"],
+        ai_root_pa_vocalized=row["ai_root_pa_vocalized"],
+        ai_confidence=conf,
+        ai_reasoning=row["ai_reasoning"],
+        ai_model=row["ai_model"],
+        ai_error=row["ai_error"],
+        resolved_bn_word=row["resolved_bn_word"],
+        resolved_pa_clean=row["resolved_pa_clean"],
+        resolved_by=row["resolved_by"],
+        resolved_at=row["resolved_at"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )
+
+
+def _row_to_comment(row: Any) -> NoteComment:
+    return NoteComment(
+        id=int(row["id"]),
+        note_id=int(row["note_id"]),
+        author_email=row["author_email"],
+        body=row["body"],
+        created_at=row["created_at"],
+    )
+
+
+def _row_to_golden_test(row: Any) -> GoldenTest:
+    return GoldenTest(
+        id=int(row["id"]),
+        bn_input=row["bn_input"],
+        expected_clean=row["expected_clean"],
+        expected_vocalized=row["expected_vocalized"],
+        category=row["category"],
+        notes=row["notes"],
+        created_by=row["created_by"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )
 
 
 # Fallback minimal seed used only if data/perso_arabic_lexicon.json is absent.
@@ -304,6 +532,7 @@ class DobhashiDB:
                 parent.mkdir(parents=True, exist_ok=True)
             self.conn: Any = sqlite3.connect(self.db_path, check_same_thread=check_same_thread)
             self.conn.row_factory = sqlite3.Row
+            self.conn.execute("PRAGMA foreign_keys = ON")
 
         self.init_schema()
         self.seed_defaults()
@@ -471,17 +700,102 @@ class DobhashiDB:
                     PRIMARY KEY (entity_type, item_key)
                 );
 
+                CREATE TABLE IF NOT EXISTS correction_notes (
+                    id SERIAL PRIMARY KEY,
+                    bn_word TEXT NOT NULL UNIQUE,
+                    current_pa_clean TEXT NOT NULL DEFAULT '',
+                    current_pa_vocalized TEXT NOT NULL DEFAULT '',
+                    source_layer TEXT NOT NULL DEFAULT '',
+                    ipa_guess TEXT NOT NULL DEFAULT '',
+                    context_sentence TEXT NOT NULL DEFAULT '',
+                    source_page TEXT NOT NULL DEFAULT '',
+                    error_type TEXT NOT NULL DEFAULT '',
+                    note TEXT NOT NULL DEFAULT '',
+                    flagged_by TEXT NOT NULL DEFAULT '',
+                    flag_count INTEGER NOT NULL DEFAULT 1,
+                    status TEXT NOT NULL DEFAULT 'open',
+                    ai_pa_clean TEXT NOT NULL DEFAULT '',
+                    ai_pa_vocalized TEXT NOT NULL DEFAULT '',
+                    ai_ipa TEXT NOT NULL DEFAULT '',
+                    ai_origin TEXT NOT NULL DEFAULT '',
+                    ai_category TEXT NOT NULL DEFAULT '',
+                    ai_save_mode TEXT NOT NULL DEFAULT '',
+                    ai_root_bn TEXT NOT NULL DEFAULT '',
+                    ai_root_pa_clean TEXT NOT NULL DEFAULT '',
+                    ai_root_pa_vocalized TEXT NOT NULL DEFAULT '',
+                    ai_confidence DOUBLE PRECISION,
+                    ai_reasoning TEXT NOT NULL DEFAULT '',
+                    ai_model TEXT NOT NULL DEFAULT '',
+                    ai_error TEXT NOT NULL DEFAULT '',
+                    resolved_bn_word TEXT NOT NULL DEFAULT '',
+                    resolved_pa_clean TEXT NOT NULL DEFAULT '',
+                    resolved_by TEXT NOT NULL DEFAULT '',
+                    resolved_at TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL DEFAULT ''
+                );
+
+                CREATE TABLE IF NOT EXISTS note_comments (
+                    id SERIAL PRIMARY KEY,
+                    note_id INTEGER NOT NULL REFERENCES correction_notes(id) ON DELETE CASCADE,
+                    author_email TEXT NOT NULL DEFAULT '',
+                    body TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT ''
+                );
+
+                CREATE TABLE IF NOT EXISTS golden_tests (
+                    id SERIAL PRIMARY KEY,
+                    bn_input TEXT NOT NULL UNIQUE,
+                    expected_clean TEXT NOT NULL,
+                    expected_vocalized TEXT NOT NULL DEFAULT '',
+                    category TEXT NOT NULL DEFAULT 'general',
+                    notes TEXT NOT NULL DEFAULT '',
+                    created_by TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL DEFAULT ''
+                );
+
+                CREATE TABLE IF NOT EXISTS workbench_settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_by TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL DEFAULT ''
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_lexicon_canonical ON lexicon_entries(bn_canonical);
+                CREATE INDEX IF NOT EXISTS idx_correction_notes_status ON correction_notes(status);
+                CREATE INDEX IF NOT EXISTS idx_correction_notes_source_page ON correction_notes(source_page);
+                CREATE INDEX IF NOT EXISTS idx_note_comments_note_id ON note_comments(note_id);
+                CREATE INDEX IF NOT EXISTS idx_golden_tests_category ON golden_tests(category);
             """
+
+            default_settings_rows = [
+                (k, _serialize_setting(k, v), "system", _utc_now_iso())
+                for k, v in DEFAULT_WORKBENCH_SETTINGS.items()
+            ]
 
             def _pg_init(conn: Any) -> None:
                 with conn.cursor() as cur:
                     cur.execute(ddl)
+                    cur.executemany(
+                        """
+                        INSERT INTO workbench_settings (key, value, updated_by, updated_at)
+                        VALUES (%s, %s, %s, %s)
+                        ON CONFLICT (key) DO NOTHING
+                        """,
+                        default_settings_rows,
+                    )
 
             self._run_write(_pg_init)
             return
 
+        default_settings_rows = [
+            (k, _serialize_setting(k, v), "system", _utc_now_iso())
+            for k, v in DEFAULT_WORKBENCH_SETTINGS.items()
+        ]
+
         def _sqlite_init(conn: sqlite3.Connection) -> None:
+            conn.execute("PRAGMA foreign_keys = ON")
             conn.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS lexicon_entries (
@@ -533,7 +847,77 @@ class DobhashiDB:
                     deleted_at TEXT NOT NULL DEFAULT '',
                     PRIMARY KEY (entity_type, item_key)
                 );
+
+                CREATE TABLE IF NOT EXISTS correction_notes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    bn_word TEXT NOT NULL UNIQUE,
+                    current_pa_clean TEXT NOT NULL DEFAULT '',
+                    current_pa_vocalized TEXT NOT NULL DEFAULT '',
+                    source_layer TEXT NOT NULL DEFAULT '',
+                    ipa_guess TEXT NOT NULL DEFAULT '',
+                    context_sentence TEXT NOT NULL DEFAULT '',
+                    source_page TEXT NOT NULL DEFAULT '',
+                    error_type TEXT NOT NULL DEFAULT '',
+                    note TEXT NOT NULL DEFAULT '',
+                    flagged_by TEXT NOT NULL DEFAULT '',
+                    flag_count INTEGER NOT NULL DEFAULT 1,
+                    status TEXT NOT NULL DEFAULT 'open',
+                    ai_pa_clean TEXT NOT NULL DEFAULT '',
+                    ai_pa_vocalized TEXT NOT NULL DEFAULT '',
+                    ai_ipa TEXT NOT NULL DEFAULT '',
+                    ai_origin TEXT NOT NULL DEFAULT '',
+                    ai_category TEXT NOT NULL DEFAULT '',
+                    ai_save_mode TEXT NOT NULL DEFAULT '',
+                    ai_root_bn TEXT NOT NULL DEFAULT '',
+                    ai_root_pa_clean TEXT NOT NULL DEFAULT '',
+                    ai_root_pa_vocalized TEXT NOT NULL DEFAULT '',
+                    ai_confidence REAL,
+                    ai_reasoning TEXT NOT NULL DEFAULT '',
+                    ai_model TEXT NOT NULL DEFAULT '',
+                    ai_error TEXT NOT NULL DEFAULT '',
+                    resolved_bn_word TEXT NOT NULL DEFAULT '',
+                    resolved_pa_clean TEXT NOT NULL DEFAULT '',
+                    resolved_by TEXT NOT NULL DEFAULT '',
+                    resolved_at TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL DEFAULT ''
+                );
+
+                CREATE TABLE IF NOT EXISTS note_comments (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    note_id INTEGER NOT NULL,
+                    author_email TEXT NOT NULL DEFAULT '',
+                    body TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT '',
+                    FOREIGN KEY (note_id) REFERENCES correction_notes(id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS golden_tests (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    bn_input TEXT NOT NULL UNIQUE,
+                    expected_clean TEXT NOT NULL,
+                    expected_vocalized TEXT NOT NULL DEFAULT '',
+                    category TEXT NOT NULL DEFAULT 'general',
+                    notes TEXT NOT NULL DEFAULT '',
+                    created_by TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL DEFAULT ''
+                );
+
+                CREATE TABLE IF NOT EXISTS workbench_settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_by TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL DEFAULT ''
+                );
                 """
+            )
+            conn.executemany(
+                """
+                INSERT OR IGNORE INTO workbench_settings (key, value, updated_by, updated_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                default_settings_rows,
             )
 
             # Non-destructive column migration for legacy dobhashi_demo.db files
@@ -560,6 +944,18 @@ class DobhashiDB:
 
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_lexicon_canonical ON lexicon_entries(bn_canonical)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_correction_notes_status ON correction_notes(status)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_correction_notes_source_page ON correction_notes(source_page)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_note_comments_note_id ON note_comments(note_id)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_golden_tests_category ON golden_tests(category)"
             )
 
             # Backfill bn_canonical for any pre-existing rows missing it
@@ -1632,3 +2028,608 @@ class DobhashiDB:
     def count_review_queue(self) -> int:
         row = self._execute_fetchone("SELECT COUNT(*) AS cnt FROM review_queue")
         return int(row["cnt"]) if row is not None else 0
+
+    # --- Collaborative correction notes & comments ---
+
+    def create_or_bump_note(
+        self,
+        *,
+        bn_word: str,
+        current_pa_clean: str = "",
+        current_pa_vocalized: str = "",
+        source_layer: str = "",
+        ipa_guess: str = "",
+        context_sentence: str = "",
+        source_page: str = "",
+        error_type: str = "",
+        note: str = "",
+        flagged_by: str = "",
+    ) -> tuple[CorrectionNote, bool]:
+        """Insert a correction note or bump/reopen an existing one for ``bn_word``.
+
+        Re-flagging an existing word (including ``resolved`` or ``dismissed``)
+        increments ``flag_count``, reopens ``status`` to ``'open'``, refreshes
+        provided snapshot/context metadata, clears stale AI suggestion fields,
+        and preserves all attached ``note_comments``.
+        """
+        norm = normalize_bengali(bn_word.strip())
+        if not norm:
+            raise ValueError("bn_word must be non-empty")
+
+        now_iso = _utc_now_iso()
+        params = (
+            norm,
+            current_pa_clean.strip(),
+            current_pa_vocalized.strip(),
+            source_layer.strip(),
+            ipa_guess.strip(),
+            context_sentence.strip(),
+            source_page.strip(),
+            error_type.strip(),
+            note.strip(),
+            flagged_by.strip(),
+            now_iso,
+            now_iso,
+        )
+        upsert_sql = self._sql(
+            """
+            INSERT INTO correction_notes (
+                bn_word, current_pa_clean, current_pa_vocalized, source_layer,
+                ipa_guess, context_sentence, source_page, error_type, note,
+                flagged_by, flag_count, status, created_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'open', ?, ?)
+            ON CONFLICT(bn_word) DO UPDATE SET
+                current_pa_clean = CASE WHEN excluded.current_pa_clean != '' THEN excluded.current_pa_clean ELSE correction_notes.current_pa_clean END,
+                current_pa_vocalized = CASE WHEN excluded.current_pa_vocalized != '' THEN excluded.current_pa_vocalized ELSE correction_notes.current_pa_vocalized END,
+                source_layer = CASE WHEN excluded.source_layer != '' THEN excluded.source_layer ELSE correction_notes.source_layer END,
+                ipa_guess = CASE WHEN excluded.ipa_guess != '' THEN excluded.ipa_guess ELSE correction_notes.ipa_guess END,
+                context_sentence = CASE WHEN excluded.context_sentence != '' THEN excluded.context_sentence ELSE correction_notes.context_sentence END,
+                source_page = CASE WHEN excluded.source_page != '' THEN excluded.source_page ELSE correction_notes.source_page END,
+                error_type = CASE WHEN excluded.error_type != '' THEN excluded.error_type ELSE correction_notes.error_type END,
+                note = CASE WHEN excluded.note != '' THEN excluded.note ELSE correction_notes.note END,
+                flagged_by = CASE WHEN excluded.flagged_by != '' THEN excluded.flagged_by ELSE correction_notes.flagged_by END,
+                flag_count = correction_notes.flag_count + 1,
+                status = 'open',
+                ai_pa_clean = '',
+                ai_pa_vocalized = '',
+                ai_ipa = '',
+                ai_origin = '',
+                ai_category = '',
+                ai_save_mode = '',
+                ai_root_bn = '',
+                ai_root_pa_clean = '',
+                ai_root_pa_vocalized = '',
+                ai_confidence = NULL,
+                ai_reasoning = '',
+                ai_model = '',
+                ai_error = '',
+                updated_at = excluded.updated_at
+            RETURNING id, flag_count
+            """
+        )
+
+        def _do_upsert(conn: Any) -> tuple[int, bool]:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.execute(upsert_sql, params)
+                    res = cur.fetchone()
+            else:
+                res = conn.execute(upsert_sql, params).fetchone()
+            return int(res["id"]), int(res["flag_count"]) == 1
+
+        note_id, created = self._run_write(_do_upsert)
+        fetched = self.get_note(note_id)
+        assert fetched is not None
+        return fetched, created
+
+    def get_note(self, note_id: int) -> CorrectionNote | None:
+        row = self._execute_fetchone(
+            f"SELECT {_NOTE_COLUMNS} FROM correction_notes WHERE id = ?",
+            (int(note_id),),
+        )
+        return _row_to_note(row) if row is not None else None
+
+    def list_notes(
+        self,
+        *,
+        status: str | None = None,
+        error_type: str | None = None,
+        flagged_by: str | None = None,
+        source_page: str | None = None,
+        query: str | None = None,
+        limit: int = 200,
+    ) -> list[CorrectionNote]:
+        clauses: list[str] = []
+        params: list[Any] = []
+
+        if status and status.strip() and status.strip().lower() != "all":
+            clauses.append("LOWER(status) = LOWER(?)")
+            params.append(status.strip())
+        if error_type and error_type.strip() and error_type.strip().lower() != "all":
+            clauses.append("LOWER(error_type) = LOWER(?)")
+            params.append(error_type.strip())
+        if flagged_by and flagged_by.strip() and flagged_by.strip().lower() != "all":
+            clauses.append("LOWER(flagged_by) = LOWER(?)")
+            params.append(flagged_by.strip())
+        if source_page and source_page.strip() and source_page.strip().lower() != "all":
+            clauses.append("source_page = ?")
+            params.append(source_page.strip())
+        if query and query.strip():
+            q_raw = query.strip()
+            q_norm = normalize_bengali(q_raw)
+            clauses.append(
+                "(bn_word LIKE ? OR current_pa_clean LIKE ? OR current_pa_vocalized LIKE ? "
+                "OR context_sentence LIKE ? OR LOWER(note) LIKE LOWER(?) "
+                "OR ai_pa_clean LIKE ? OR LOWER(flagged_by) LIKE LOWER(?))"
+            )
+            params.extend(
+                [
+                    f"%{q_norm}%",
+                    f"%{q_raw}%",
+                    f"%{q_raw}%",
+                    f"%{q_raw}%",
+                    f"%{q_raw}%",
+                    f"%{q_raw}%",
+                    f"%{q_raw}%",
+                ]
+            )
+
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        safe_limit = max(1, min(int(limit), 1000))
+        params.append(safe_limit)
+        rows = self._execute_fetchall(
+            f"""
+            SELECT {_NOTE_COLUMNS}
+            FROM correction_notes
+            {where_sql}
+            ORDER BY updated_at DESC, id DESC
+            LIMIT ?
+            """,
+            tuple(params),
+        )
+        return [_row_to_note(r) for r in rows]
+
+    def update_note_status(
+        self,
+        note_id: int,
+        status: str,
+        *,
+        note: str | None = None,
+        error_type: str | None = None,
+    ) -> CorrectionNote | None:
+        clean_status = (status or "").strip().lower()
+        if not clean_status:
+            raise ValueError("status must be non-empty")
+
+        sets = ["status = ?", "updated_at = ?"]
+        params: list[Any] = [clean_status, _utc_now_iso()]
+        if note is not None:
+            sets.append("note = ?")
+            params.append(note.strip())
+        if error_type is not None:
+            sets.append("error_type = ?")
+            params.append(error_type.strip())
+        params.append(int(note_id))
+
+        sql = self._sql(f"UPDATE correction_notes SET {', '.join(sets)} WHERE id = ?")
+
+        def _do_update(conn: Any) -> bool:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.execute(sql, tuple(params))
+                    return cur.rowcount > 0
+            cursor = conn.execute(sql, tuple(params))
+            return cursor.rowcount > 0
+
+        if not self._run_write(_do_update):
+            return None
+        return self.get_note(note_id)
+
+    def save_note_ai_suggestion(
+        self,
+        note_id: int,
+        suggestion: dict[str, Any],
+        *,
+        model: str,
+        error: str = "",
+    ) -> CorrectionNote | None:
+        conf_raw = suggestion.get("confidence") if suggestion else None
+        confidence: float | None
+        if conf_raw is None or conf_raw == "":
+            confidence = None
+        else:
+            confidence = float(conf_raw)
+
+        s = suggestion or {}
+        sql = self._sql(
+            """
+            UPDATE correction_notes
+            SET ai_pa_clean = ?,
+                ai_pa_vocalized = ?,
+                ai_ipa = ?,
+                ai_origin = ?,
+                ai_category = ?,
+                ai_save_mode = ?,
+                ai_root_bn = ?,
+                ai_root_pa_clean = ?,
+                ai_root_pa_vocalized = ?,
+                ai_confidence = ?,
+                ai_reasoning = ?,
+                ai_model = ?,
+                ai_error = ?,
+                updated_at = ?
+            WHERE id = ?
+            """
+        )
+        params = (
+            str(s.get("pa_clean", "") or "").strip(),
+            str(s.get("pa_vocalized", "") or "").strip(),
+            str(s.get("ipa", "") or "").strip(),
+            str(s.get("origin", "") or "").strip(),
+            str(s.get("category", "") or "").strip(),
+            str(s.get("save_mode", "") or "").strip(),
+            normalize_bengali(str(s.get("root_bn", "") or "").strip()) if s.get("root_bn") else "",
+            str(s.get("root_pa_clean", "") or "").strip(),
+            str(s.get("root_pa_vocalized", "") or "").strip(),
+            confidence,
+            str(s.get("reasoning", "") or "").strip(),
+            (model or "").strip(),
+            (error or "").strip(),
+            _utc_now_iso(),
+            int(note_id),
+        )
+
+        def _do_update(conn: Any) -> bool:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.execute(sql, params)
+                    return cur.rowcount > 0
+            cursor = conn.execute(sql, params)
+            return cursor.rowcount > 0
+
+        if not self._run_write(_do_update):
+            return None
+        return self.get_note(note_id)
+
+    def mark_note_resolved(
+        self,
+        note_id: int,
+        *,
+        resolved_bn_word: str,
+        resolved_pa_clean: str,
+        resolved_by: str,
+    ) -> CorrectionNote | None:
+        now_iso = _utc_now_iso()
+        sql = self._sql(
+            """
+            UPDATE correction_notes
+            SET status = 'resolved',
+                resolved_bn_word = ?,
+                resolved_pa_clean = ?,
+                resolved_by = ?,
+                resolved_at = ?,
+                updated_at = ?
+            WHERE id = ?
+            """
+        )
+        params = (
+            normalize_bengali(resolved_bn_word.strip()),
+            resolved_pa_clean.strip(),
+            resolved_by.strip(),
+            now_iso,
+            now_iso,
+            int(note_id),
+        )
+
+        def _do_resolve(conn: Any) -> bool:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.execute(sql, params)
+                    return cur.rowcount > 0
+            cursor = conn.execute(sql, params)
+            return cursor.rowcount > 0
+
+        if not self._run_write(_do_resolve):
+            return None
+        return self.get_note(note_id)
+
+    def add_note_comment(
+        self,
+        note_id: int,
+        *,
+        author_email: str,
+        body: str,
+    ) -> NoteComment:
+        clean_body = (body or "").strip()
+        if not clean_body:
+            raise ValueError("Comment body must be non-empty")
+        clean_author = (author_email or "").strip()
+        now_iso = _utc_now_iso()
+        sql = self._sql(
+            """
+            INSERT INTO note_comments (note_id, author_email, body, created_at)
+            VALUES (?, ?, ?, ?)
+            """
+        )
+
+        def _do_insert(conn: Any) -> int:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.execute(
+                        sql + " RETURNING id",
+                        (int(note_id), clean_author, clean_body, now_iso),
+                    )
+                    row = cur.fetchone()
+                    return int(row["id"])
+            cursor = conn.execute(sql, (int(note_id), clean_author, clean_body, now_iso))
+            return int(cursor.lastrowid)
+
+        comment_id = int(self._run_write(_do_insert))
+        return NoteComment(
+            id=comment_id,
+            note_id=int(note_id),
+            author_email=clean_author,
+            body=clean_body,
+            created_at=now_iso,
+        )
+
+    def list_note_comments(self, note_id: int) -> list[NoteComment]:
+        rows = self._execute_fetchall(
+            """
+            SELECT id, note_id, author_email, body, created_at
+            FROM note_comments
+            WHERE note_id = ?
+            ORDER BY id ASC
+            """,
+            (int(note_id),),
+        )
+        return [_row_to_comment(r) for r in rows]
+
+    def count_notes_by_status(self, source_page: str | None = None) -> dict[str, int]:
+        counts: dict[str, int] = {"open": 0, "resolved": 0, "dismissed": 0}
+        if source_page and source_page.strip():
+            rows = self._execute_fetchall(
+                """
+                SELECT status, COUNT(*) AS cnt
+                FROM correction_notes
+                WHERE source_page = ?
+                GROUP BY status
+                """,
+                (source_page.strip(),),
+            )
+        else:
+            rows = self._execute_fetchall(
+                "SELECT status, COUNT(*) AS cnt FROM correction_notes GROUP BY status"
+            )
+        for r in rows:
+            counts[str(r["status"])] = int(r["cnt"])
+        return counts
+
+    def list_flagged_words(self) -> set[str]:
+        rows = self._execute_fetchall(
+            """
+            SELECT bn_word
+            FROM correction_notes
+            WHERE status NOT IN ('resolved', 'dismissed')
+            """
+        )
+        return {str(r["bn_word"]) for r in rows}
+
+    # --- Golden regression tests ---
+
+    def upsert_golden_test(
+        self,
+        *,
+        bn_input: str,
+        expected_clean: str,
+        expected_vocalized: str = "",
+        category: str = "general",
+        notes: str = "",
+        created_by: str = "",
+    ) -> GoldenTest:
+        norm = normalize_bengali(bn_input.strip())
+        clean_expected = expected_clean.strip()
+        if not norm or not clean_expected:
+            raise ValueError("bn_input and expected_clean must be non-empty")
+        now_iso = _utc_now_iso()
+        sql = self._sql(
+            """
+            INSERT INTO golden_tests (
+                bn_input, expected_clean, expected_vocalized, category,
+                notes, created_by, created_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(bn_input) DO UPDATE SET
+                expected_clean = excluded.expected_clean,
+                expected_vocalized = excluded.expected_vocalized,
+                category = excluded.category,
+                notes = excluded.notes,
+                created_by = CASE WHEN excluded.created_by != '' THEN excluded.created_by ELSE golden_tests.created_by END,
+                updated_at = excluded.updated_at
+            """
+        )
+        params = (
+            norm,
+            clean_expected,
+            expected_vocalized.strip(),
+            (category or "general").strip() or "general",
+            notes.strip(),
+            created_by.strip(),
+            now_iso,
+            now_iso,
+        )
+
+        def _do_upsert(conn: Any) -> None:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.execute(sql, params)
+            else:
+                conn.execute(sql, params)
+
+        self._run_write(_do_upsert)
+        row = self._execute_fetchone(
+            """
+            SELECT id, bn_input, expected_clean, expected_vocalized, category,
+                   notes, created_by, created_at, updated_at
+            FROM golden_tests
+            WHERE bn_input = ?
+            """,
+            (norm,),
+        )
+        assert row is not None
+        return _row_to_golden_test(row)
+
+    def list_golden_tests(self, category: str | None = None) -> list[GoldenTest]:
+        if category and category.strip() and category.strip().lower() != "all":
+            rows = self._execute_fetchall(
+                """
+                SELECT id, bn_input, expected_clean, expected_vocalized, category,
+                       notes, created_by, created_at, updated_at
+                FROM golden_tests
+                WHERE LOWER(category) = LOWER(?)
+                ORDER BY category ASC, id ASC
+                """,
+                (category.strip(),),
+            )
+        else:
+            rows = self._execute_fetchall(
+                """
+                SELECT id, bn_input, expected_clean, expected_vocalized, category,
+                       notes, created_by, created_at, updated_at
+                FROM golden_tests
+                ORDER BY category ASC, id ASC
+                """
+            )
+        return [_row_to_golden_test(r) for r in rows]
+
+    def delete_golden_test(self, test_id: int) -> bool:
+        sql = self._sql("DELETE FROM golden_tests WHERE id = ?")
+
+        def _do_delete(conn: Any) -> bool:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.execute(sql, (int(test_id),))
+                    return cur.rowcount > 0
+            cursor = conn.execute(sql, (int(test_id),))
+            return cursor.rowcount > 0
+
+        return bool(self._run_write(_do_delete))
+
+    # --- Workbench settings (with encrypted API key support) ---
+
+    def get_workbench_settings(self, *, include_secret: bool = False) -> dict[str, Any]:
+        rows = self._execute_fetchall(
+            "SELECT key, value, updated_by, updated_at FROM workbench_settings"
+        )
+        raw_map: dict[str, str] = {}
+        latest_updated_at = ""
+        latest_updated_by = ""
+        for r in rows:
+            key = str(r["key"])
+            raw_map[key] = str(r["value"])
+            ts = str(r["updated_at"] or "")
+            if ts and ts >= latest_updated_at:
+                latest_updated_at = ts
+                latest_updated_by = str(r["updated_by"] or "")
+
+        result: dict[str, Any] = {}
+        for key, default_val in DEFAULT_WORKBENCH_SETTINGS.items():
+            if key in raw_map:
+                result[key] = _deserialize_setting(key, raw_map[key])
+            else:
+                result[key] = default_val
+
+        stored_api_key = raw_map.get("ai_api_key", "")
+        env_api_key = os.environ.get("NVIDIA_NIM_API_KEY", "").strip()
+        decrypt_error = False
+
+        if stored_api_key:
+            decrypted, ok = _decrypt_api_key(stored_api_key)
+            api_key_source = "db"
+            api_key_configured = True
+            if ok and decrypted:
+                resolved_secret = decrypted
+                api_key_hint = _mask_api_key_hint(decrypted)
+            else:
+                resolved_secret = ""
+                api_key_hint = "••••"
+                decrypt_error = not ok
+        elif env_api_key:
+            resolved_secret = env_api_key
+            api_key_source = "env"
+            api_key_configured = True
+            api_key_hint = _mask_api_key_hint(env_api_key)
+        else:
+            resolved_secret = ""
+            api_key_source = "none"
+            api_key_configured = False
+            api_key_hint = ""
+
+        result["api_key_configured"] = api_key_configured
+        result["api_key_source"] = api_key_source
+        result["api_key_hint"] = api_key_hint
+        if decrypt_error:
+            result["api_key_decrypt_error"] = True
+        result["updated_by"] = latest_updated_by
+        result["updated_at"] = latest_updated_at
+
+        if include_secret:
+            result["ai_api_key"] = resolved_secret
+        return result
+
+    def update_workbench_settings(
+        self,
+        updates: dict[str, Any],
+        *,
+        updated_by: str = "",
+    ) -> dict[str, Any]:
+        if not isinstance(updates, dict):
+            raise ValueError("updates must be a dict")
+
+        now_iso = _utc_now_iso()
+        actor = (updated_by or "").strip()
+        upsert_rows: list[tuple[str, str, str, str]] = []
+        delete_api_key = bool(updates.get("clear_api_key"))
+
+        for key in DEFAULT_WORKBENCH_SETTINGS:
+            if key in updates and updates[key] is not None:
+                upsert_rows.append((key, _serialize_setting(key, updates[key]), actor, now_iso))
+
+        if "ai_api_key" in updates:
+            raw_key = "" if updates["ai_api_key"] is None else str(updates["ai_api_key"]).strip()
+            if raw_key == "":
+                delete_api_key = True
+            else:
+                delete_api_key = False
+                upsert_rows.append(("ai_api_key", _encrypt_api_key(raw_key), actor, now_iso))
+
+        upsert_sql = self._sql(
+            """
+            INSERT INTO workbench_settings (key, value, updated_by, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(key) DO UPDATE SET
+                value = excluded.value,
+                updated_by = excluded.updated_by,
+                updated_at = excluded.updated_at
+            """
+        )
+        del_key_sql = self._sql("DELETE FROM workbench_settings WHERE key = 'ai_api_key'")
+
+        def _do_update(conn: Any) -> None:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    if delete_api_key:
+                        cur.execute(del_key_sql)
+                    if upsert_rows:
+                        cur.executemany(upsert_sql, upsert_rows)
+            else:
+                if delete_api_key:
+                    conn.execute(del_key_sql)
+                if upsert_rows:
+                    conn.executemany(upsert_sql, upsert_rows)
+
+        if delete_api_key or upsert_rows:
+            self._run_write(_do_update)
+
+        return self.get_workbench_settings(include_secret=False)
