@@ -1409,18 +1409,44 @@ class TestInteractiveWikiMarkup(unittest.TestCase):
         limit = plain_bytes + 300
         self.assertLess(limit, interactive_bytes)
 
-        fallback_html, fb_stats = convert_wiki_html(
+        with patch.object(
+            self.engine, "transliterate", wraps=self.engine.transliterate
+        ) as translit_spy:
+            fallback_html, fb_stats = convert_wiki_html(
+                sample_html,
+                title="ঢাকা",
+                engine=self.engine,
+                interactive=True,
+                max_bytes=limit,
+            )
+            fallback_call_count = translit_spy.call_count
+
+        # Fallback must unwrap existing <w> tags in place (30 text nodes + 1 title = 31 calls, never doubled)
+        self.assertEqual(fallback_call_count, 31)
+
+        fallback_bytes = len(fallback_html.encode("utf-8"))
+        self.assertLessEqual(fallback_bytes, limit)
+        self.assertNotIn("<w ", fallback_html)
+        self.assertNotIn("wiki-overlay.css", fallback_html)
+        self.assertNotIn("wiki-overlay.js", fallback_html)
+        self.assertNotIn("data-wiki-title=", fallback_html)
+        self.assertIn("omitted", fallback_html.lower())
+        self.assertTrue(fb_stats.interactive_fallback)
+        self.assertFalse(fb_stats.interactive)
+
+        # Tight max_bytes fitting plain HTML without notice omits the notice banner
+        tight_html, tight_stats = convert_wiki_html(
             sample_html,
             title="ঢাকা",
             engine=self.engine,
             interactive=True,
-            max_bytes=limit,
+            max_bytes=plain_bytes + 10,
         )
-        fallback_bytes = len(fallback_html.encode("utf-8"))
-        self.assertLessEqual(fallback_bytes, limit)
-        self.assertNotIn("<w ", fallback_html)
-        self.assertIn("omitted", fallback_html.lower())
-        self.assertTrue(fb_stats.interactive_fallback)
+        self.assertNotIn("<w ", tight_html)
+        self.assertNotIn("dobhashi-fallback-notice", tight_html.split("</style>")[1])
+        self.assertLessEqual(len(tight_html.encode("utf-8")), plain_bytes + 10)
+        self.assertTrue(tight_stats.interactive_fallback)
+        self.assertFalse(tight_stats.interactive)
 
         # Large max_bytes keeps interactive markup intact
         full_html, full_stats = convert_wiki_html(
@@ -1432,6 +1458,7 @@ class TestInteractiveWikiMarkup(unittest.TestCase):
         )
         self.assertIn("<w ", full_html)
         self.assertFalse(full_stats.interactive_fallback)
+        self.assertTrue(full_stats.interactive)
 
     def test_extract_wiki_plain_text_skips_script_and_english_nodes(self) -> None:
         from wiki_demo import extract_wiki_plain_text

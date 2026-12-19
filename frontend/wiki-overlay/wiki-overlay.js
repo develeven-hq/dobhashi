@@ -10,11 +10,12 @@
   };
 
   var ERROR_TYPES = [
-    { value: "wrong_etymology", label: "Wrong etymology (Arabic/Persian spelling)" },
-    { value: "wrong_vowel", label: "Wrong vowel / diacritic" },
-    { value: "wrong_consonant", label: "Wrong consonant" },
-    { value: "suffix_split", label: "Suffix / affix split error" },
-    { value: "g2p_fallback", label: "Missing root (G2P fallback)" },
+    { value: "wrong_etymology", label: "Wrong Etymology" },
+    { value: "wrong_vowel", label: "Wrong Vowel" },
+    { value: "bad_affix_split", label: "Bad Affix Split" },
+    { value: "g2p_bug", label: "G2P Bug" },
+    { value: "proper_noun", label: "Proper Noun" },
+    { value: "phrase", label: "Phrase" },
     { value: "other", label: "Other" },
   ];
 
@@ -301,11 +302,12 @@
     var select = document.createElement("select");
     select.id = "db-flag-error-type";
     select.name = "error_type";
+    var defaultErrorType = info.bnWord.indexOf(" ") !== -1 ? "phrase" : "wrong_etymology";
     for (var i = 0; i < ERROR_TYPES.length; i++) {
       var opt = document.createElement("option");
       opt.value = ERROR_TYPES[i].value;
       opt.textContent = ERROR_TYPES[i].label;
-      if (info.layerLabel === "g2p_fallback" && opt.value === "g2p_fallback") {
+      if (opt.value === defaultErrorType) {
         opt.selected = true;
       }
       select.appendChild(opt);

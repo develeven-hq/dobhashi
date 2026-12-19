@@ -250,118 +250,21 @@ def extract_wiki_plain_text(raw_html: str) -> str:
     return re.sub(r"\s+", " ", " ".join(non_empty)).strip()
 
 
-def _convert_wiki_html_impl(
-    raw_html: str,
+def _build_standalone_html(
+    *,
     title: str,
-    engine: DobhashiEngine,
-    mode: str = "clean",
-    font: str = "naskh",
-    link_mode: str = "external",
-    proxy_prefix: str = "/wiki",
+    title_pa: str,
+    mode: str,
+    font: str,
+    nodes_converted: int,
+    layer_counts: Counter[str],
+    body_inner: str,
     custom_header_html: str | None = None,
-    log_unknown: bool = True,
     interactive: bool = False,
     overlay_assets_prefix: str = "",
     fallback_notice: str | None = None,
-    interactive_fallback: bool = False,
-) -> tuple[str, WikiConversionStats]:
-    """Internal HTML conversion routine supporting optional interactive <w> token markup."""
-    if mode not in ("clean", "vocalized"):
-        raise ValueError("mode must be 'clean' or 'vocalized'")
-    if font not in ("naskh", "nastaliq"):
-        raise ValueError("font must be 'naskh' or 'nastaliq'")
-
-    soup = BeautifulSoup(raw_html, "html.parser")
-
-    # Remove <base> tags so local file anchors & rewritten links behave predictably
-    for base_tag in soup.find_all("base"):
-        base_tag.decompose()
-
-    # Remove script elements from the static preview export
-    for script_tag in soup.find_all("script"):
-        script_tag.decompose()
-
-    _rewrite_links_and_assets(
-        soup,
-        link_mode=link_mode,
-        proxy_prefix=proxy_prefix,
-        mode=mode,
-        font=font,
-    )
-
-    body = soup.body if soup.body is not None else soup
-    # Snapshot candidate text nodes before mutating the DOM
-    text_nodes = [
-        node
-        for node in list(body.descendants)
-        if isinstance(node, NavigableString)
-        and not isinstance(node, Comment)
-        and not _should_skip_node(node)
-    ]
-
-    layer_counts: Counter[str] = Counter()
-    nodes_converted = 0
-
-    with engine.batch_mode():
-        for node in text_nodes:
-            original_text = str(node)
-            result = engine.transliterate(
-                original_text,
-                log_unknown=log_unknown,
-                sample_sentence=original_text.strip()[:220],
-            )
-            for tok in result.tokens:
-                layer_counts[tok["source_layer"]] += 1
-
-            # Build replacement fragment, wrapping protected non-Perso-Arabic tokens in <bdi dir="ltr">
-            # and optionally wrapping transliterated Bengali words/phrases in compact <w> spans.
-            replacement_nodes: list[NavigableString | Tag] = []
-            text_buffer: list[str] = []
-
-            for seg in result.segments:
-                rendered = seg[mode]
-                layer = seg["source_layer"]
-                short_code = LAYER_SHORT_CODES.get(layer) if interactive else None
-                if _needs_ltr_bdi(seg):
-                    if text_buffer:
-                        replacement_nodes.append(NavigableString("".join(text_buffer)))
-                        text_buffer.clear()
-                    bdi = soup.new_tag("bdi", attrs={"dir": "ltr"})
-                    bdi.string = rendered
-                    replacement_nodes.append(bdi)
-                elif short_code is not None:
-                    if text_buffer:
-                        replacement_nodes.append(NavigableString("".join(text_buffer)))
-                        text_buffer.clear()
-                    w_attrs: dict[str, str] = {
-                        "data-b": seg["original"],
-                        "data-l": short_code,
-                    }
-                    if layer == "g2p_fallback" and seg.get("ipa"):
-                        w_attrs["data-i"] = seg["ipa"]
-                    w_tag = soup.new_tag("w", attrs=w_attrs)
-                    w_tag.string = rendered
-                    replacement_nodes.append(w_tag)
-                else:
-                    text_buffer.append(rendered)
-
-            if text_buffer:
-                replacement_nodes.append(NavigableString("".join(text_buffer)))
-
-            if replacement_nodes:
-                first = replacement_nodes[0]
-                node.replace_with(first)
-                cursor = first
-                for nxt in replacement_nodes[1:]:
-                    cursor.insert_after(nxt)
-                    cursor = nxt
-                nodes_converted += 1
-
-        title_res = engine.transliterate(title, log_unknown=log_unknown, sample_sentence=title)
-        title_pa = title_res.clean if mode == "clean" else title_res.vocalized
-
-    body_inner = body.decode_contents() if isinstance(body, Tag) else str(body)
-
+) -> str:
+    """Assemble the standalone RTL HTML document around an already-converted body."""
     total_tokens = sum(layer_counts.values())
     lex_hits = layer_counts["lexicon"] + layer_counts["phrase"]
     suffix_hits = layer_counts["stem+suffix"]
@@ -409,7 +312,7 @@ def _convert_wiki_html_impl(
   </header>"""
     )
 
-    standalone_html = f"""<!DOCTYPE html>
+    return f"""<!DOCTYPE html>
 <html lang="bn-Arab" dir="rtl">
 <head>
   <meta charset="UTF-8">
@@ -652,18 +555,6 @@ def _convert_wiki_html_impl(
 </body>
 </html>
 """
-    stats = WikiConversionStats(
-        title_bn=title,
-        title_pa=title_pa,
-        output_path=Path(""),
-        nodes_converted=nodes_converted,
-        layer_counts=dict(layer_counts),
-        interactive=interactive,
-        interactive_fallback=interactive_fallback,
-    )
-    return standalone_html, stats
-
-
 def convert_wiki_html(
     raw_html: str,
     title: str,
@@ -683,43 +574,173 @@ def convert_wiki_html(
     When ``interactive=True``, transliterated words and phrases are wrapped in
     compact ``<w data-b="..." data-l="...">`` spans (with ``data-i`` for G2P
     fallback tokens) and overlay assets are injected. If ``max_bytes`` is set
-    and the interactive UTF-8 payload exceeds ``max_bytes``, automatically falls
-    back to plain non-interactive rendering with a notice banner.
+    and the interactive UTF-8 payload exceeds ``max_bytes``, unwraps the
+    already-converted ``<w>`` tags in place (without re-parsing or
+    re-transliterating), strips overlay assets and ``data-wiki-title``, and
+    includes the fallback notice banner if it fits within ``max_bytes``.
     """
-    html_out, stats = _convert_wiki_html_impl(
-        raw_html=raw_html,
-        title=title,
-        engine=engine,
-        mode=mode,
-        font=font,
+    if mode not in ("clean", "vocalized"):
+        raise ValueError("mode must be 'clean' or 'vocalized'")
+    if font not in ("naskh", "nastaliq"):
+        raise ValueError("font must be 'naskh' or 'nastaliq'")
+
+    soup = BeautifulSoup(raw_html, "html.parser")
+
+    # Remove <base> tags so local file anchors & rewritten links behave predictably
+    for base_tag in soup.find_all("base"):
+        base_tag.decompose()
+
+    # Remove script elements from the static preview export
+    for script_tag in soup.find_all("script"):
+        script_tag.decompose()
+
+    _rewrite_links_and_assets(
+        soup,
         link_mode=link_mode,
         proxy_prefix=proxy_prefix,
+        mode=mode,
+        font=font,
+    )
+
+    body = soup.body if soup.body is not None else soup
+    # Snapshot candidate text nodes before mutating the DOM
+    text_nodes = [
+        node
+        for node in list(body.descendants)
+        if isinstance(node, NavigableString)
+        and not isinstance(node, Comment)
+        and not _should_skip_node(node)
+    ]
+
+    layer_counts: Counter[str] = Counter()
+    nodes_converted = 0
+    created_w_tags: list[Tag] = []
+
+    with engine.batch_mode():
+        for node in text_nodes:
+            original_text = str(node)
+            result = engine.transliterate(
+                original_text,
+                log_unknown=log_unknown,
+                sample_sentence=original_text.strip()[:220],
+            )
+            for tok in result.tokens:
+                layer_counts[tok["source_layer"]] += 1
+
+            # Build replacement fragment, wrapping protected non-Perso-Arabic tokens in <bdi dir="ltr">
+            # and optionally wrapping transliterated Bengali words/phrases in compact <w> spans.
+            replacement_nodes: list[NavigableString | Tag] = []
+            text_buffer: list[str] = []
+
+            for seg in result.segments:
+                rendered = seg[mode]
+                layer = seg["source_layer"]
+                short_code = LAYER_SHORT_CODES.get(layer) if interactive else None
+                if _needs_ltr_bdi(seg):
+                    if text_buffer:
+                        replacement_nodes.append(NavigableString("".join(text_buffer)))
+                        text_buffer.clear()
+                    bdi = soup.new_tag("bdi", attrs={"dir": "ltr"})
+                    bdi.string = rendered
+                    replacement_nodes.append(bdi)
+                elif short_code is not None:
+                    if text_buffer:
+                        replacement_nodes.append(NavigableString("".join(text_buffer)))
+                        text_buffer.clear()
+                    w_attrs: dict[str, str] = {
+                        "data-b": seg["original"],
+                        "data-l": short_code,
+                    }
+                    if layer == "g2p_fallback" and seg.get("ipa"):
+                        w_attrs["data-i"] = seg["ipa"]
+                    w_tag = soup.new_tag("w", attrs=w_attrs)
+                    w_tag.string = rendered
+                    created_w_tags.append(w_tag)
+                    replacement_nodes.append(w_tag)
+                else:
+                    text_buffer.append(rendered)
+
+            if text_buffer:
+                replacement_nodes.append(NavigableString("".join(text_buffer)))
+
+            if replacement_nodes:
+                first = replacement_nodes[0]
+                node.replace_with(first)
+                cursor = first
+                for nxt in replacement_nodes[1:]:
+                    cursor.insert_after(nxt)
+                    cursor = nxt
+                nodes_converted += 1
+
+        title_res = engine.transliterate(title, log_unknown=log_unknown, sample_sentence=title)
+        title_pa = title_res.clean if mode == "clean" else title_res.vocalized
+
+    body_inner = body.decode_contents() if isinstance(body, Tag) else str(body)
+    html_out = _build_standalone_html(
+        title=title,
+        title_pa=title_pa,
+        mode=mode,
+        font=font,
+        nodes_converted=nodes_converted,
+        layer_counts=layer_counts,
+        body_inner=body_inner,
         custom_header_html=custom_header_html,
-        log_unknown=log_unknown,
         interactive=interactive,
         overlay_assets_prefix=overlay_assets_prefix,
     )
+
+    effective_interactive = interactive
+    interactive_fallback = False
+
     if (
         interactive
         and max_bytes is not None
         and len(html_out.encode("utf-8")) > max_bytes
     ):
-        plain_html, plain_stats = _convert_wiki_html_impl(
-            raw_html=raw_html,
+        for w_tag in created_w_tags:
+            w_tag.unwrap()
+        plain_body_inner = body.decode_contents() if isinstance(body, Tag) else str(body)
+        plain_with_notice = _build_standalone_html(
             title=title,
-            engine=engine,
+            title_pa=title_pa,
             mode=mode,
             font=font,
-            link_mode=link_mode,
-            proxy_prefix=proxy_prefix,
+            nodes_converted=nodes_converted,
+            layer_counts=layer_counts,
+            body_inner=plain_body_inner,
             custom_header_html=custom_header_html,
-            log_unknown=False,
             interactive=False,
             overlay_assets_prefix=overlay_assets_prefix,
             fallback_notice=FALLBACK_SIZE_NOTICE,
-            interactive_fallback=True,
         )
-        return plain_html, plain_stats
+        if len(plain_with_notice.encode("utf-8")) <= max_bytes:
+            html_out = plain_with_notice
+        else:
+            html_out = _build_standalone_html(
+                title=title,
+                title_pa=title_pa,
+                mode=mode,
+                font=font,
+                nodes_converted=nodes_converted,
+                layer_counts=layer_counts,
+                body_inner=plain_body_inner,
+                custom_header_html=custom_header_html,
+                interactive=False,
+                overlay_assets_prefix=overlay_assets_prefix,
+                fallback_notice=None,
+            )
+        effective_interactive = False
+        interactive_fallback = True
+
+    stats = WikiConversionStats(
+        title_bn=title,
+        title_pa=title_pa,
+        output_path=Path(""),
+        nodes_converted=nodes_converted,
+        layer_counts=dict(layer_counts),
+        interactive=effective_interactive,
+        interactive_fallback=interactive_fallback,
+    )
     return html_out, stats
 
 
