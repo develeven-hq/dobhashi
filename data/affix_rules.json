@@ -1,0 +1,221 @@
+{
+  "prefixes": [
+    {
+      "bn_prefix": "খোশ",
+      "pa_prefix": "خوش",
+      "pa_vocalized_prefix": "خُوش"
+    },
+    {
+      "bn_prefix": "হাম",
+      "pa_prefix": "ہم",
+      "pa_vocalized_prefix": "ہَم"
+    },
+    {
+      "bn_prefix": "বে",
+      "pa_prefix": "بے",
+      "pa_vocalized_prefix": "بے"
+    },
+    {
+      "bn_prefix": "বদ",
+      "pa_prefix": "بد",
+      "pa_vocalized_prefix": "بَد"
+    },
+    {
+      "bn_prefix": "গর",
+      "pa_prefix": "غیر",
+      "pa_vocalized_prefix": "غَیر"
+    },
+    {
+      "bn_prefix": "না",
+      "pa_prefix": "نا",
+      "pa_vocalized_prefix": "نا"
+    },
+    {
+      "bn_prefix": "লা",
+      "pa_prefix": "لا",
+      "pa_vocalized_prefix": "لا"
+    }
+  ],
+  "suffixes": [
+    {
+      "bn_suffix": "গুলোতে",
+      "pa_suffix": "گلوتے",
+      "pa_vocalized_suffix": "گُلوتے"
+    },
+    {
+      "bn_suffix": "গুলোর",
+      "pa_suffix": "گلور",
+      "pa_vocalized_suffix": "گُلور"
+    },
+    {
+      "bn_suffix": "গুলোকে",
+      "pa_suffix": "گلوکے",
+      "pa_vocalized_suffix": "گُلوکے"
+    },
+    {
+      "bn_suffix": "গুলো",
+      "pa_suffix": "گلو",
+      "pa_vocalized_suffix": "گُلو"
+    },
+    {
+      "bn_suffix": "দেরকে",
+      "pa_suffix": "دیرکے",
+      "pa_vocalized_suffix": "دیرکے"
+    },
+    {
+      "bn_suffix": "ভাবে",
+      "pa_suffix": "بھابے",
+      "pa_vocalized_suffix": "بھابے"
+    },
+    {
+      "bn_suffix": "সমূহ",
+      "pa_suffix": "شموہو",
+      "pa_vocalized_suffix": "شَمُوہو"
+    },
+    {
+      "bn_suffix": "খানা",
+      "pa_suffix": "خانہ",
+      "pa_vocalized_suffix": "خانَہ"
+    },
+    {
+      "bn_suffix": "নামা",
+      "pa_suffix": "نامہ",
+      "pa_vocalized_suffix": "نامَہ"
+    },
+    {
+      "bn_suffix": "দারি",
+      "pa_suffix": "داری",
+      "pa_vocalized_suffix": "دارِی"
+    },
+    {
+      "bn_suffix": "দারী",
+      "pa_suffix": "داری",
+      "pa_vocalized_suffix": "دارِی"
+    },
+    {
+      "bn_suffix": "বাজি",
+      "pa_suffix": "بازی",
+      "pa_vocalized_suffix": "بازِی"
+    },
+    {
+      "bn_suffix": "বাজী",
+      "pa_suffix": "بازی",
+      "pa_vocalized_suffix": "بازِی"
+    },
+    {
+      "bn_suffix": "টাতে",
+      "pa_suffix": "ٹاتے",
+      "pa_vocalized_suffix": "ٹاتے"
+    },
+    {
+      "bn_suffix": "টাকে",
+      "pa_suffix": "ٹاکے",
+      "pa_vocalized_suffix": "ٹاکے"
+    },
+    {
+      "bn_suffix": "টিতে",
+      "pa_suffix": "ٹیتے",
+      "pa_vocalized_suffix": "ٹِیتے"
+    },
+    {
+      "bn_suffix": "টিকে",
+      "pa_suffix": "ٹیکے",
+      "pa_vocalized_suffix": "ٹِیکے"
+    },
+    {
+      "bn_suffix": "টার",
+      "pa_suffix": "ٹار",
+      "pa_vocalized_suffix": "ٹار"
+    },
+    {
+      "bn_suffix": "টির",
+      "pa_suffix": "ٹیر",
+      "pa_vocalized_suffix": "ٹِیر"
+    },
+    {
+      "bn_suffix": "দের",
+      "pa_suffix": "دیر",
+      "pa_vocalized_suffix": "دیر"
+    },
+    {
+      "bn_suffix": "দার",
+      "pa_suffix": "دار",
+      "pa_vocalized_suffix": "دار"
+    },
+    {
+      "bn_suffix": "বাজ",
+      "pa_suffix": "باز",
+      "pa_vocalized_suffix": "باز"
+    },
+    {
+      "bn_suffix": "হীন",
+      "pa_suffix": "ہین",
+      "pa_vocalized_suffix": "ہِین"
+    },
+    {
+      "bn_suffix": "গত",
+      "pa_suffix": "گوتو",
+      "pa_vocalized_suffix": "گوتو"
+    },
+    {
+      "bn_suffix": "িক",
+      "pa_suffix": "یک",
+      "pa_vocalized_suffix": "ِیک"
+    },
+    {
+      "bn_suffix": "টা",
+      "pa_suffix": "ٹا",
+      "pa_vocalized_suffix": "ٹا"
+    },
+    {
+      "bn_suffix": "টি",
+      "pa_suffix": "ٹی",
+      "pa_vocalized_suffix": "ٹِی"
+    },
+    {
+      "bn_suffix": "কে",
+      "pa_suffix": "کے",
+      "pa_vocalized_suffix": "کے"
+    },
+    {
+      "bn_suffix": "তে",
+      "pa_suffix": "تے",
+      "pa_vocalized_suffix": "تے"
+    },
+    {
+      "bn_suffix": "এর",
+      "pa_suffix": "یر",
+      "pa_vocalized_suffix": "یر"
+    },
+    {
+      "bn_suffix": "ের",
+      "pa_suffix": "یر",
+      "pa_vocalized_suffix": "یر"
+    },
+    {
+      "bn_suffix": "র",
+      "pa_suffix": "ر",
+      "pa_vocalized_suffix": "ر"
+    },
+    {
+      "bn_suffix": "য়",
+      "pa_suffix": "ے",
+      "pa_vocalized_suffix": "ے"
+    },
+    {
+      "bn_suffix": "ে",
+      "pa_suffix": "ے",
+      "pa_vocalized_suffix": "ے"
+    },
+    {
+      "bn_suffix": "ি",
+      "pa_suffix": "ی",
+      "pa_vocalized_suffix": "ِی"
+    },
+    {
+      "bn_suffix": "ী",
+      "pa_suffix": "ی",
+      "pa_vocalized_suffix": "ِی"
+    }
+  ]
+}

@@ -22,7 +22,7 @@ import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator, Literal
+from typing import Any, Iterator, Literal
 
 from db import DEFAULT_DB_PATH, DobhashiDB, LexiconEntry, PrefixRule, SuffixRule
 from g2p import (
@@ -198,6 +198,7 @@ class DobhashiEngine:
         self._cache_prefixes: list[PrefixRule] | None = None
         self._cache_suffixes: list[SuffixRule] | None = None
         self._cache_revision: int = -1
+        self._cache_db_revision: int = -1
         self._cache_loaded_at: float = 0.0
         self._cache_ttl: float = cache_ttl
         self._lock = threading.RLock()
@@ -248,9 +249,11 @@ class DobhashiEngine:
                 self.db.storage_backend == "postgres"
                 and (now - self._cache_loaded_at) > self._cache_ttl
             )
+            db_rev = self.db.get_lexicon_revision()
             if (
                 self._cache_lexicon is None
                 or self._cache_revision != self.db.revision
+                or self._cache_db_revision != db_rev
                 or ttl_expired
             ):
                 (
@@ -261,13 +264,16 @@ class DobhashiEngine:
                     self._cache_suffixes,
                 ) = self._load_snapshot()
                 self._cache_revision = self.db.revision
+                self._cache_db_revision = db_rev
                 self._cache_loaded_at = now
 
     def refresh_cache(self) -> None:
         """Force-refresh in-memory lexicon/phrase/affix caches."""
         with self._lock:
             self._cache_revision = -1
+            self._cache_db_revision = -1
             snap = self._load_snapshot()
+            db_rev = self.db.get_lexicon_revision()
             (
                 self._cache_lexicon,
                 self._cache_canonical,
@@ -276,6 +282,7 @@ class DobhashiEngine:
                 self._cache_suffixes,
             ) = snap
             self._cache_revision = self.db.revision
+            self._cache_db_revision = db_rev
             self._cache_loaded_at = time.monotonic()
             if self._batch_lexicon is not None:
                 (
@@ -341,11 +348,24 @@ class DobhashiEngine:
                 max_words = wc
         return phrase_map, max_words
 
+    def _lookup_in_maps(
+        self,
+        word: str,
+        exact_map: dict[str, LexiconEntry],
+        canonical_map: dict[str, LexiconEntry],
+    ) -> LexiconEntry | None:
+        hit = exact_map.get(word)
+        if hit is not None:
+            return hit
+        return canonical_map.get(canonicalize_bn_variants(word))
+
     def _split_stem_and_suffixes(
         self,
         word: str,
         suffix_rules: list[SuffixRule],
         depth: int = 0,
+        exact_map: dict[str, LexiconEntry] | None = None,
+        canonical_map: dict[str, LexiconEntry] | None = None,
     ) -> tuple[LexiconEntry, list[SuffixRule]] | None:
         """Iteratively strip longest matching suffixes until a lexicon root matches."""
         if depth >= 4:
@@ -353,10 +373,19 @@ class DobhashiEngine:
         for rule in suffix_rules:
             if len(word) - len(rule.bn_suffix) >= 2 and word.endswith(rule.bn_suffix):
                 stem = word[: -len(rule.bn_suffix)]
-                entry = self._lookup_lexicon(stem)
+                if exact_map is not None and canonical_map is not None:
+                    entry = self._lookup_in_maps(stem, exact_map, canonical_map)
+                else:
+                    entry = self._lookup_lexicon(stem)
                 if entry is not None and entry.allow_suffix_split:
                     return entry, [rule]
-                nested = self._split_stem_and_suffixes(stem, suffix_rules, depth + 1)
+                nested = self._split_stem_and_suffixes(
+                    stem,
+                    suffix_rules,
+                    depth + 1,
+                    exact_map=exact_map,
+                    canonical_map=canonical_map,
+                )
                 if nested is not None:
                     base_entry, inner_rules = nested
                     return base_entry, inner_rules + [rule]
@@ -367,6 +396,8 @@ class DobhashiEngine:
         word: str,
         prefix_rules: list[PrefixRule],
         suffix_rules: list[SuffixRule],
+        exact_map: dict[str, LexiconEntry] | None = None,
+        canonical_map: dict[str, LexiconEntry] | None = None,
     ) -> tuple[PrefixRule, LexiconEntry, list[SuffixRule]] | None:
         """Match Perso-Arabic prefix + lexicon root (+ optional Bengali/PA suffixes)."""
         for pref in prefix_rules:
@@ -374,11 +405,19 @@ class DobhashiEngine:
                 continue
             rest = word[len(pref.bn_prefix) :]
             # Direct prefix + root match (e.g., গরহাজির, লাজবাব, নামঞ্জুর, বদহজম)
-            entry = self._lookup_lexicon(rest)
+            if exact_map is not None and canonical_map is not None:
+                entry = self._lookup_in_maps(rest, exact_map, canonical_map)
+            else:
+                entry = self._lookup_lexicon(rest)
             if entry is not None and entry.allow_suffix_split:
                 return pref, entry, []
             # Prefix + root + suffixes (e.g., বেআইনি, বেআইনিভাবে, বদনামের)
-            nested = self._split_stem_and_suffixes(rest, suffix_rules)
+            nested = self._split_stem_and_suffixes(
+                rest,
+                suffix_rules,
+                exact_map=exact_map,
+                canonical_map=canonical_map,
+            )
             if nested is not None:
                 base_entry, matched_suffixes = nested
                 return pref, base_entry, matched_suffixes
@@ -391,10 +430,15 @@ class DobhashiEngine:
         suffix_rules: list[SuffixRule],
         sample_sentence: str,
         log_unknown: bool,
+        exact_map: dict[str, LexiconEntry] | None = None,
+        canonical_map: dict[str, LexiconEntry] | None = None,
     ) -> dict[str, str]:
         """Run layers 4-7 on a single normalized Bengali word."""
         # Layer 4: Exact & variant-folded root lookup in SQLite lexicon
-        entry = self._lookup_lexicon(word)
+        if exact_map is not None and canonical_map is not None:
+            entry = self._lookup_in_maps(word, exact_map, canonical_map)
+        else:
+            entry = self._lookup_lexicon(word)
         if entry is not None:
             return {
                 "original": word,
@@ -406,7 +450,12 @@ class DobhashiEngine:
             }
 
         # Layer 5a: Iterative morphological stem + suffix split
-        split_match = self._split_stem_and_suffixes(word, suffix_rules)
+        split_match = self._split_stem_and_suffixes(
+            word,
+            suffix_rules,
+            exact_map=exact_map,
+            canonical_map=canonical_map,
+        )
         if split_match is not None:
             base_entry, matched_rules = split_match
             clean_out = base_entry.pa_clean
@@ -426,7 +475,13 @@ class DobhashiEngine:
             }
 
         # Layer 5b: Perso-Arabic prefix + root (+ optional suffixes) split
-        affix_match = self._split_prefix_root_suffixes(word, prefix_rules, suffix_rules)
+        affix_match = self._split_prefix_root_suffixes(
+            word,
+            prefix_rules,
+            suffix_rules,
+            exact_map=exact_map,
+            canonical_map=canonical_map,
+        )
         if affix_match is not None:
             pref_rule, base_entry, matched_rules = affix_match
             clean_out = _join_pa_prefix(pref_rule.pa_prefix, base_entry.pa_clean)
@@ -467,13 +522,17 @@ class DobhashiEngine:
             "origin": "",
         }
 
-    def transliterate(
+    def _transliterate_with_snapshot(
         self,
         text: str,
+        exact_map: dict[str, LexiconEntry],
+        canonical_map: dict[str, LexiconEntry],
+        phrase_index: tuple[dict[str, LexiconEntry], int],
+        prefix_rules: list[PrefixRule],
+        suffix_rules: list[SuffixRule],
         log_unknown: bool = True,
         sample_sentence: str | None = None,
     ) -> TransliterationResult:
-        """Transliterate arbitrary text while preserving whitespace and layout."""
         # Layer 1: NFC + Bengali nukta normalization
         normalized = normalize_bengali(text)
         context_sentence = normalized if sample_sentence is None else sample_sentence
@@ -482,16 +541,7 @@ class DobhashiEngine:
             (m.lastgroup or "PUNCT", m.group(0)) for m in TOKEN_RE.finditer(normalized)
         ]
 
-        if self._batch_phrases is not None:
-            phrase_map, max_phrase_words = self._batch_phrases
-            prefix_rules = self._batch_prefixes or []
-            suffix_rules = self._batch_suffixes or []
-        else:
-            self._ensure_cache()
-            phrase_map, max_phrase_words = self._cache_phrases or ({}, 1)
-            prefix_rules = self._cache_prefixes or []
-            suffix_rules = self._cache_suffixes or []
-
+        phrase_map, max_phrase_words = phrase_index
         segments: list[dict[str, str]] = []
         trace_tokens: list[dict[str, str]] = []
 
@@ -609,6 +659,8 @@ class DobhashiEngine:
                 suffix_rules=suffix_rules,
                 sample_sentence=context_sentence,
                 log_unknown=log_unknown,
+                exact_map=exact_map,
+                canonical_map=canonical_map,
             )
             segments.append(tok)
             trace_tokens.append(tok)
@@ -622,4 +674,93 @@ class DobhashiEngine:
             vocalized=vocalized_text,
             tokens=trace_tokens,
             segments=segments,
+        )
+
+    def transliterate(
+        self,
+        text: str,
+        log_unknown: bool = True,
+        sample_sentence: str | None = None,
+    ) -> TransliterationResult:
+        """Transliterate arbitrary text while preserving whitespace and layout."""
+        with self._lock:
+            if self._batch_lexicon is not None:
+                exact_map = self._batch_lexicon
+                canonical_map = self._batch_canonical or {}
+                phrase_index = self._batch_phrases or ({}, 1)
+                prefix_rules = self._batch_prefixes or []
+                suffix_rules = self._batch_suffixes or []
+            else:
+                self._ensure_cache()
+                exact_map = self._cache_lexicon or {}
+                canonical_map = self._cache_canonical or {}
+                phrase_index = self._cache_phrases or ({}, 1)
+                prefix_rules = self._cache_prefixes or []
+                suffix_rules = self._cache_suffixes or []
+
+        return self._transliterate_with_snapshot(
+            text=text,
+            exact_map=exact_map,
+            canonical_map=canonical_map,
+            phrase_index=phrase_index,
+            prefix_rules=prefix_rules,
+            suffix_rules=suffix_rules,
+            log_unknown=log_unknown,
+            sample_sentence=sample_sentence,
+        )
+
+    def preview_with_candidate(
+        self,
+        text: str,
+        candidate: dict[str, Any],
+    ) -> TransliterationResult:
+        """Simulate transliterating ``text`` with a hypothetical lexicon entry without persisting."""
+        raw_bn = str(candidate.get("bn_word", "")).strip()
+        raw_pa = str(candidate.get("pa_clean", "")).strip()
+        if not raw_bn or not raw_pa:
+            raise ValueError("candidate must include non-empty 'bn_word' and 'pa_clean'")
+
+        norm = normalize_bengali(raw_bn)
+        canonical = canonicalize_bn_variants(norm)
+        raw_voc = candidate.get("pa_vocalized")
+        pa_voc = str(raw_voc).strip() if raw_voc and str(raw_voc).strip() else raw_pa
+        sim_entry = LexiconEntry(
+            id=-1,
+            bn_word=norm,
+            pa_clean=raw_pa,
+            pa_vocalized=pa_voc,
+            ipa=str(candidate.get("ipa", "")).strip(),
+            category=str(candidate.get("category", "custom")).strip() or "custom",
+            allow_suffix_split=bool(candidate.get("allow_suffix_split", True)),
+            priority=int(candidate.get("priority", 100)),
+            bn_canonical=canonical,
+            origin=(str(candidate.get("origin", "custom")).strip().lower() or "custom"),
+        )
+
+        with self._lock:
+            self._ensure_cache()
+            exact_map = dict(self._cache_lexicon or {})
+            canonical_map = dict(self._cache_canonical or {})
+            base_phrase_map, max_words = self._cache_phrases or ({}, 1)
+            phrase_map = dict(base_phrase_map)
+            prefix_rules = list(self._cache_prefixes or [])
+            suffix_rules = list(self._cache_suffixes or [])
+
+        exact_map[norm] = sim_entry
+        if canonical:
+            canonical_map[canonical] = sim_entry
+        if " " in norm:
+            phrase_map[norm] = sim_entry
+            if canonical:
+                phrase_map[canonical] = sim_entry
+            max_words = max(max_words, len(norm.split(" ")))
+
+        return self._transliterate_with_snapshot(
+            text=text,
+            exact_map=exact_map,
+            canonical_map=canonical_map,
+            phrase_index=(phrase_map, max_words),
+            prefix_rules=prefix_rules,
+            suffix_rules=suffix_rules,
+            log_unknown=False,
         )
