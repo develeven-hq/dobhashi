@@ -786,6 +786,84 @@ class TestCloudflareAuth(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(results.get("rotated"), "alice@example.com")
 
+    def test_expired_cache_coalesced_waiter_receives_503_on_refresh_failure(self) -> None:
+        import threading
+        import time
+        from fastapi import HTTPException
+        from auth import CloudflareAccessVerifier
+
+        private_key_1, jwk_1 = self._generate_rsa_jwk("kid-1")
+        verifier = CloudflareAccessVerifier(
+            team_domain="example-team.cloudflareaccess.com",
+            audience="expected-aud",
+            allowed_emails=frozenset({"alice@example.com"}),
+            jwks_ttl=60.0,
+            min_refresh_interval=30.0,
+        )
+        tok_1 = self._sign_token(
+            private_key_1,
+            kid="kid-1",
+            payload={
+                "aud": ["expected-aud"],
+                "iss": "https://example-team.cloudflareaccess.com",
+                "exp": int(time.time()) + 300,
+                "email": "alice@example.com",
+            },
+        )
+
+        # Warm the cache at t=100.0
+        with patch("auth.time.monotonic", return_value=100.0), patch.object(
+            verifier,
+            "_fetch_jwks",
+            return_value={"keys": [jwk_1]},
+        ):
+            self.assertEqual(verifier.verify_token(tok_1).email, "alice@example.com")
+
+        # Expire cache at t=200.0 and fail the refresh while a second thread coalesces
+        fetch_started = threading.Event()
+        allow_fail = threading.Event()
+        waiter_started = threading.Event()
+        outcomes: dict[str, object] = {}
+
+        def failing_fetch() -> dict:
+            fetch_started.set()
+            allow_fail.wait(timeout=5.0)
+            raise HTTPException(status_code=503, detail="upstream unavailable")
+
+        def run_worker(name: str) -> None:
+            if name == "waiter":
+                waiter_started.set()
+            try:
+                outcomes[name] = verifier.verify_token(tok_1)
+            except BaseException as exc:
+                outcomes[name] = exc
+
+        with patch("auth.time.monotonic", return_value=200.0), patch.object(
+            verifier,
+            "_fetch_jwks",
+            side_effect=failing_fetch,
+        ) as mock_fail:
+            t_fetcher = threading.Thread(target=run_worker, args=("fetcher",))
+            t_waiter = threading.Thread(target=run_worker, args=("waiter",))
+            t_fetcher.start()
+            self.assertTrue(fetch_started.wait(timeout=2.0))
+            t_waiter.start()
+            self.assertTrue(waiter_started.wait(timeout=2.0))
+            # Give waiter a moment to enter condition wait
+            time.sleep(0.05)
+            allow_fail.set()
+            t_fetcher.join(timeout=2.0)
+            t_waiter.join(timeout=2.0)
+            self.assertFalse(t_fetcher.is_alive())
+            self.assertFalse(t_waiter.is_alive())
+            self.assertEqual(mock_fail.call_count, 1)
+
+        for name in ("fetcher", "waiter"):
+            exc = outcomes.get(name)
+            self.assertIsInstance(exc, HTTPException, f"{name} got {exc!r} instead of HTTPException(503)")
+            assert isinstance(exc, HTTPException)
+            self.assertEqual(exc.status_code, 503)
+
     def test_extract_cf_access_token_header_then_cookie(self) -> None:
         from auth import extract_cf_access_token
 

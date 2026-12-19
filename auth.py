@@ -114,6 +114,7 @@ class CloudflareAccessVerifier:
         self._refresh_in_flight = False
         self._jwks_keys: dict[str, dict[str, Any]] = {}
         self._jwks_fetched_at: float = 0.0
+        self._jwks_generation: int = 0
 
     def _fetch_jwks(self) -> dict[str, Any]:
         """Fetch raw JWKS document from Cloudflare Access certs endpoint."""
@@ -164,8 +165,10 @@ class CloudflareAccessVerifier:
                     jwk = None
                 else:
                     # Cold start / expired cache: coalesce behind in-flight fetch
-                    self._refresh_cond.wait()
-                    if self._jwks_fetched_at == 0.0 and not self._jwks_keys:
+                    prev_generation = self._jwks_generation
+                    while self._refresh_in_flight:
+                        self._refresh_cond.wait()
+                    if self._jwks_generation == prev_generation:
                         raise HTTPException(
                             status_code=503,
                             detail="Unable to fetch Cloudflare Access signing keys",
@@ -187,6 +190,7 @@ class CloudflareAccessVerifier:
             with self._lock:
                 self._jwks_keys = new_keys
                 self._jwks_fetched_at = time.monotonic()
+                self._jwks_generation += 1
                 self._refresh_in_flight = False
                 self._refresh_cond.notify_all()
                 jwk = self._jwks_keys.get(kid)
