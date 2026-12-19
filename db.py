@@ -364,6 +364,8 @@ class DobhashiDB:
         """Create tables and apply non-destructive migrations for existing databases."""
         if self.storage_backend == "postgres":
             ddl = """
+                SELECT pg_advisory_xact_lock(7240981);
+
                 CREATE TABLE IF NOT EXISTS lexicon_entries (
                     id SERIAL PRIMARY KEY,
                     bn_word TEXT NOT NULL UNIQUE,
@@ -530,6 +532,7 @@ class DobhashiDB:
         if self.storage_backend == "postgres":
             def _pg_seed(conn: Any) -> None:
                 with conn.cursor() as cur:
+                    cur.execute("SELECT pg_advisory_xact_lock(7240982)")
                     cur.executemany(
                         """
                         INSERT INTO lexicon_entries
