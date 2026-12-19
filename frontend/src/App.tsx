@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, getStoredAdminToken, setStoredAdminToken } from "./api";
 import { RulesGuideModal } from "./components/RulesGuideModal";
 import { ToastStack } from "./components/Toast";
+import { NotesTab } from "./tabs/NotesTab";
 import { TranslatorTab } from "./tabs/TranslatorTab";
 import type {
   MeResponse,
@@ -157,6 +158,16 @@ export function App() {
     pushToast("Admin token saved for this session", "success");
   };
 
+  const clearSourceFilterHash = useCallback(() => {
+    if (!hashParams.has("source")) return;
+    const next = new URLSearchParams(hashParams);
+    next.delete("source");
+    const qs = next.toString();
+    const nextHash = `#${activeTab}${qs ? `?${qs}` : ""}`;
+    window.history.replaceState(null, "", nextHash);
+    setHashParams(next);
+  }, [activeTab, hashParams]);
+
   const writesEnabled = me?.writes_enabled ?? true;
   const aiTriggerMode = settings?.ai_trigger_mode ?? "auto";
 
@@ -235,10 +246,12 @@ export function App() {
         )}
 
         {activeTab === "notes" && (
-          <TabPlaceholder
-            title="Notes & AI Review Queue"
-            description="Review flagged words, run AI orthography suggestions, discuss edge cases, and approve fixes into the lexicon."
-            hashParams={hashParams}
+          <NotesTab
+            initialSourcePage={hashParams.get("source") || ""}
+            writesEnabled={writesEnabled}
+            onNotesChanged={() => void refreshOpenNotesCount()}
+            onClearSourceFilter={clearSourceFilterHash}
+            onToast={pushToast}
           />
         )}
 
