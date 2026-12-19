@@ -1,0 +1,7242 @@
+[
+  {
+    "bn_word": "আসসালামু আলাইকুম",
+    "pa_clean": "السلام علیکم",
+    "pa_vocalized": "اَلسَّلامُ عَلَیکُم",
+    "ipa": "assalamu alaikum",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "ওয়ালাইকুম আসসালাম",
+    "pa_clean": "وعلیکم السلام",
+    "pa_vocalized": "وَعَلَیکُمُ السَّلام",
+    "ipa": "walaikum assalam",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "বিসমিল্লাহির রাহমানির রাহিম",
+    "pa_clean": "بسم اللہ الرحمن الرحیم",
+    "pa_vocalized": "بِسمِ اللہِ الرَّحمٰنِ الرَّحِیم",
+    "ipa": "bismillahir rahmanir rahim",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "ইনশাআল্লাহ",
+    "pa_clean": "ان شاء اللہ",
+    "pa_vocalized": "اِن شَاءَ اللہ",
+    "ipa": "inʃaallah",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "মাশাআল্লাহ",
+    "pa_clean": "ماشاء اللہ",
+    "pa_vocalized": "ما شَاءَ اللہ",
+    "ipa": "maʃaallah",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "আলহামদুলিল্লাহ",
+    "pa_clean": "الحمد للہ",
+    "pa_vocalized": "اَلحَمدُ لِلّٰہ",
+    "ipa": "alhamdulillah",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "সুবহানাল্লাহ",
+    "pa_clean": "سبحان اللہ",
+    "pa_vocalized": "سُبحانَ اللہ",
+    "ipa": "subhanallah",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "আস্তাগফিরুল্লাহ",
+    "pa_clean": "استغفر اللہ",
+    "pa_vocalized": "اَستَغفِرُ اللہ",
+    "ipa": "astagfirullah",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "নাউজুবিল্লাহ",
+    "pa_clean": "نعوذ باللہ",
+    "pa_vocalized": "نَعُوذُ بِاللہ",
+    "ipa": "naudʒubillah",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "ইন্নালিল্লাহ",
+    "pa_clean": "انا للہ",
+    "pa_vocalized": "اِنّا لِلّٰہ",
+    "ipa": "innalillah",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "খোদা হাফেজ",
+    "pa_clean": "خدا حافظ",
+    "pa_vocalized": "خُدا حافِظ",
+    "ipa": "kʰoda hafez",
+    "origin": "persian",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "আল্লাহ হাফেজ",
+    "pa_clean": "اللہ حافظ",
+    "pa_vocalized": "اَللہ حافِظ",
+    "ipa": "allah hafez",
+    "origin": "arabic",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "বাংলাদেশ ব্যাংক",
+    "pa_clean": "بنگلہ دیش بینک",
+    "pa_vocalized": "بَنگلَہ دیش بَینک",
+    "ipa": "baŋladeʃ bæŋk",
+    "origin": "proper_noun",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "ঢাকা বিশ্ববিদ্যালয়",
+    "pa_clean": "ڈھاکہ بشوبدیالئے",
+    "pa_vocalized": "ڈھاکَہ بِشوَبِدیالَئے",
+    "ipa": "ɖʰaka biʃʃobiddalɔj",
+    "origin": "proper_noun",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "বাংলা ভাষা",
+    "pa_clean": "بنگلہ بھاشا",
+    "pa_vocalized": "بَنگلَہ بھاشا",
+    "ipa": "baŋla bʰaʃa",
+    "origin": "bengali",
+    "category": "phrase",
+    "allow_suffix_split": false,
+    "priority": 100
+  },
+  {
+    "bn_word": "আবহাওয়া",
+    "pa_clean": "آب و ہوا",
+    "pa_vocalized": "آب و ہَوا",
+    "ipa": "abohawa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 40
+  },
+  {
+    "bn_word": "বাংলাদেশ",
+    "pa_clean": "بنگلہ دیش",
+    "pa_vocalized": "بَنگلَہ دیش",
+    "ipa": "baŋladeʃ",
+    "origin": "proper_noun",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "ঢাকা",
+    "pa_clean": "ڈھاکہ",
+    "pa_vocalized": "ڈھاکَہ",
+    "ipa": "ɖʰaka",
+    "origin": "proper_noun",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "বাংলা",
+    "pa_clean": "بنگلہ",
+    "pa_vocalized": "بَنگلَہ",
+    "ipa": "baŋla",
+    "origin": "proper_noun",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "চট্টগ্রাম",
+    "pa_clean": "چٹگرام",
+    "pa_vocalized": "چَٹگِرام",
+    "ipa": "tʃɔʈʈogram",
+    "origin": "proper_noun",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "সিলেট",
+    "pa_clean": "سلہٹ",
+    "pa_vocalized": "سِلہَٹ",
+    "ipa": "sileʈ",
+    "origin": "proper_noun",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "কলকাতা",
+    "pa_clean": "کولکاتا",
+    "pa_vocalized": "کولکاتا",
+    "ipa": "kolkata",
+    "origin": "proper_noun",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "আরব",
+    "pa_clean": "عرب",
+    "pa_vocalized": "عَرَب",
+    "ipa": "arob",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "আরবি",
+    "pa_clean": "عربی",
+    "pa_vocalized": "عَرَبِی",
+    "ipa": "arbi",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "ফারসি",
+    "pa_clean": "فارسی",
+    "pa_vocalized": "فارسِی",
+    "ipa": "farsi",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "উর্দু",
+    "pa_clean": "اردو",
+    "pa_vocalized": "اُردُو",
+    "ipa": "urdu",
+    "origin": "turkic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "তুর্কি",
+    "pa_clean": "ترکی",
+    "pa_vocalized": "تُرکِی",
+    "ipa": "turki",
+    "origin": "turkic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "মক্কা",
+    "pa_clean": "مکہ",
+    "pa_vocalized": "مَکَّہ",
+    "ipa": "mɔkka",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "মদিনা",
+    "pa_clean": "مدینہ",
+    "pa_vocalized": "مَدِینَہ",
+    "ipa": "modina",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "বাগদাদ",
+    "pa_clean": "بغداد",
+    "pa_vocalized": "بَغداد",
+    "ipa": "bagdad",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "ইরান",
+    "pa_clean": "ایران",
+    "pa_vocalized": "اِیران",
+    "ipa": "iran",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "ইরাক",
+    "pa_clean": "عراق",
+    "pa_vocalized": "عِراق",
+    "ipa": "irak",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "মিশর",
+    "pa_clean": "مصر",
+    "pa_vocalized": "مِصر",
+    "ipa": "miʃor",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "পাকিস্তান",
+    "pa_clean": "پاکستان",
+    "pa_vocalized": "پاکِستان",
+    "ipa": "pakistan",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "আফগানিস্তান",
+    "pa_clean": "افغانستان",
+    "pa_vocalized": "اَفغانِستان",
+    "ipa": "afganistan",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "হিন্দুস্তান",
+    "pa_clean": "ہندوستان",
+    "pa_vocalized": "ہِندُوستان",
+    "ipa": "hindustan",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "মোঘল",
+    "pa_clean": "مغل",
+    "pa_vocalized": "مُغَل",
+    "ipa": "mogʰol",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "মুঘল",
+    "pa_clean": "مغل",
+    "pa_vocalized": "مُغَل",
+    "ipa": "mugʰol",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "আল্লাহ",
+    "pa_clean": "اللہ",
+    "pa_vocalized": "اَللّٰہ",
+    "ipa": "allah",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 40
+  },
+  {
+    "bn_word": "খোদা",
+    "pa_clean": "خدا",
+    "pa_vocalized": "خُدا",
+    "ipa": "kʰoda",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 40
+  },
+  {
+    "bn_word": "মুহাম্মদ",
+    "pa_clean": "محمد",
+    "pa_vocalized": "مُحَمَّد",
+    "ipa": "muhammod",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 40
+  },
+  {
+    "bn_word": "জরুরি",
+    "pa_clean": "ضروری",
+    "pa_vocalized": "ضَرُورِی",
+    "ipa": "dʒoruri",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "জরুরত",
+    "pa_clean": "ضرورت",
+    "pa_vocalized": "ضَرُورَت",
+    "ipa": "dʒorurot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জুলুম",
+    "pa_clean": "ظلم",
+    "pa_vocalized": "ظُلم",
+    "ipa": "dʒulum",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জালেম",
+    "pa_clean": "ظالم",
+    "pa_vocalized": "ظالِم",
+    "ipa": "dʒalem",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মজলুম",
+    "pa_clean": "مظلوم",
+    "pa_vocalized": "مَظلُوم",
+    "ipa": "modʒlum",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জিকির",
+    "pa_clean": "ذکر",
+    "pa_vocalized": "ذِکر",
+    "ipa": "dʒikir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জবেহ",
+    "pa_clean": "ذبح",
+    "pa_vocalized": "ذَبح",
+    "ipa": "dʒɔbeh",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জবাই",
+    "pa_clean": "ذبح",
+    "pa_vocalized": "ذَبح",
+    "ipa": "dʒɔbai",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জামিন",
+    "pa_clean": "ضامن",
+    "pa_vocalized": "ضامِن",
+    "ipa": "dʒamin",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জেলা",
+    "pa_clean": "ضلع",
+    "pa_vocalized": "ضِلع",
+    "ipa": "dʒela",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জবাব",
+    "pa_clean": "جواب",
+    "pa_vocalized": "جَواب",
+    "ipa": "dʒɔbab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জমা",
+    "pa_clean": "جمع",
+    "pa_vocalized": "جَمع",
+    "ipa": "dʒɔma",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জমাত",
+    "pa_clean": "جماعت",
+    "pa_vocalized": "جَماعَت",
+    "ipa": "dʒɔmat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জামাত",
+    "pa_clean": "جماعت",
+    "pa_vocalized": "جَماعَت",
+    "ipa": "dʒamat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জামায়াত",
+    "pa_clean": "جماعت",
+    "pa_vocalized": "جَماعَت",
+    "ipa": "dʒamajat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জুম্মা",
+    "pa_clean": "جمعہ",
+    "pa_vocalized": "جُمعَہ",
+    "ipa": "dʒumma",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জুমা",
+    "pa_clean": "جمعہ",
+    "pa_vocalized": "جُمعَہ",
+    "ipa": "dʒuma",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জান্নাত",
+    "pa_clean": "جنت",
+    "pa_vocalized": "جَنَّت",
+    "ipa": "dʒannat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জাহান্নাম",
+    "pa_clean": "جہنم",
+    "pa_vocalized": "جَہَنَّم",
+    "ipa": "dʒahannam",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জাহাজ",
+    "pa_clean": "جہاز",
+    "pa_vocalized": "جَہاز",
+    "ipa": "dʒahadʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জিহাদ",
+    "pa_clean": "جہاد",
+    "pa_vocalized": "جِہاد",
+    "ipa": "dʒihad",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জিন",
+    "pa_clean": "جن",
+    "pa_vocalized": "جِنّ",
+    "ipa": "dʒin",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জিনিস",
+    "pa_clean": "جنس",
+    "pa_vocalized": "جِنس",
+    "ipa": "dʒiniʃ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জলসা",
+    "pa_clean": "جلسہ",
+    "pa_vocalized": "جَلسَہ",
+    "ipa": "dʒɔlʃa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জলদি",
+    "pa_clean": "جلدی",
+    "pa_vocalized": "جَلدِی",
+    "ipa": "dʒoldi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জবান",
+    "pa_clean": "زبان",
+    "pa_vocalized": "زَبان",
+    "ipa": "dʒɔban",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জবানবন্দি",
+    "pa_clean": "زبان بندی",
+    "pa_vocalized": "زَبان بَندِی",
+    "ipa": "dʒɔbanbondi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জমিন",
+    "pa_clean": "زمین",
+    "pa_vocalized": "زَمِین",
+    "ipa": "dʒomin",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জমিদার",
+    "pa_clean": "زمیندار",
+    "pa_vocalized": "زَمِیندار",
+    "ipa": "dʒomidar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জমানা",
+    "pa_clean": "زمانہ",
+    "pa_vocalized": "زَمانَہ",
+    "ipa": "dʒɔmana",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জাকাত",
+    "pa_clean": "زکوٰۃ",
+    "pa_vocalized": "زَکوٰۃ",
+    "ipa": "dʒakat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জিন্দা",
+    "pa_clean": "زندہ",
+    "pa_vocalized": "زِندَہ",
+    "ipa": "dʒinda",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জিন্দেগি",
+    "pa_clean": "زندگی",
+    "pa_vocalized": "زِندَگِی",
+    "ipa": "dʒindegi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জখম",
+    "pa_clean": "زخم",
+    "pa_vocalized": "زَخم",
+    "ipa": "dʒɔkʰom",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জোর",
+    "pa_clean": "زور",
+    "pa_vocalized": "زور",
+    "ipa": "dʒor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জবরদস্তি",
+    "pa_clean": "زبردستی",
+    "pa_vocalized": "زَبَردَستِی",
+    "ipa": "dʒɔbordosti",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জরিমানা",
+    "pa_clean": "جرمانہ",
+    "pa_vocalized": "جُرمانَہ",
+    "ipa": "dʒorimana",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জাল",
+    "pa_clean": "جعل",
+    "pa_vocalized": "جَعل",
+    "ipa": "dʒal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": false,
+    "priority": 20
+  },
+  {
+    "bn_word": "জামানা",
+    "pa_clean": "زمانہ",
+    "pa_vocalized": "زَمانَہ",
+    "ipa": "dʒamana",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জাত",
+    "pa_clean": "ذات",
+    "pa_vocalized": "ذات",
+    "ipa": "dʒat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "জাদু",
+    "pa_clean": "جادو",
+    "pa_vocalized": "جادُو",
+    "ipa": "dʒadu",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জান",
+    "pa_clean": "جان",
+    "pa_vocalized": "جان",
+    "ipa": "dʒan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "জানাযা",
+    "pa_clean": "جنازہ",
+    "pa_vocalized": "جَنازَہ",
+    "ipa": "dʒanadʒa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জানাজা",
+    "pa_clean": "جنازہ",
+    "pa_vocalized": "جَنازَہ",
+    "ipa": "dʒanadʒa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জাহির",
+    "pa_clean": "ظاہر",
+    "pa_vocalized": "ظاہِر",
+    "ipa": "dʒahir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জনাব",
+    "pa_clean": "جناب",
+    "pa_vocalized": "جَناب",
+    "ipa": "dʒɔnab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জয়তুন",
+    "pa_clean": "زیتون",
+    "pa_vocalized": "زَیتُون",
+    "ipa": "dʒɔjtun",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জহুর",
+    "pa_clean": "ظہر",
+    "pa_vocalized": "ظُہر",
+    "ipa": "dʒohor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জোহর",
+    "pa_clean": "ظہر",
+    "pa_vocalized": "ظُہر",
+    "ipa": "dʒohor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জিরা",
+    "pa_clean": "زیرہ",
+    "pa_vocalized": "زِیرَہ",
+    "ipa": "dʒira",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জিন্না",
+    "pa_clean": "جناح",
+    "pa_vocalized": "جِناح",
+    "ipa": "dʒinna",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জুরম",
+    "pa_clean": "جرم",
+    "pa_vocalized": "جُرم",
+    "ipa": "dʒurom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জাম",
+    "pa_clean": "جام",
+    "pa_vocalized": "جام",
+    "ipa": "dʒam",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 20
+  },
+  {
+    "bn_word": "জামা",
+    "pa_clean": "جامہ",
+    "pa_vocalized": "جامَہ",
+    "ipa": "dʒama",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "জাহান",
+    "pa_clean": "جہان",
+    "pa_vocalized": "جَہان",
+    "ipa": "dʒahan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "জিজ্ঞাসা",
+    "pa_clean": "جگیاشا",
+    "pa_vocalized": "جِگیاشا",
+    "ipa": "dʒiggæ̃ʃa",
+    "origin": "bengali",
+    "category": "irregular",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "নজর",
+    "pa_clean": "نظر",
+    "pa_vocalized": "نَظَر",
+    "ipa": "nɔdʒor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নজির",
+    "pa_clean": "نظیر",
+    "pa_vocalized": "نَظِیر",
+    "ipa": "nodʒir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাজির",
+    "pa_clean": "حاضر",
+    "pa_vocalized": "حاضِر",
+    "ipa": "hadʒir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাজিরা",
+    "pa_clean": "حاضری",
+    "pa_vocalized": "حاضِرِی",
+    "ipa": "hadʒira",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাজত",
+    "pa_clean": "حاجت",
+    "pa_vocalized": "حاجَت",
+    "ipa": "hadʒot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হুজুর",
+    "pa_clean": "حضور",
+    "pa_vocalized": "حُضُور",
+    "ipa": "hudʒur",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হজ",
+    "pa_clean": "حج",
+    "pa_vocalized": "حَجّ",
+    "ipa": "hɔdʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হজ্জ",
+    "pa_clean": "حج",
+    "pa_vocalized": "حَجّ",
+    "ipa": "hɔddʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হজম",
+    "pa_clean": "ہضم",
+    "pa_vocalized": "ہَضم",
+    "ipa": "hɔdʒom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মজবুত",
+    "pa_clean": "مضبوط",
+    "pa_vocalized": "مَضبُوط",
+    "ipa": "modʒbut",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মঞ্জুর",
+    "pa_clean": "منظور",
+    "pa_vocalized": "مَنظُور",
+    "ipa": "mondʒur",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মজলিস",
+    "pa_clean": "مجلس",
+    "pa_vocalized": "مَجلِس",
+    "ipa": "modʒliʃ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মজহাব",
+    "pa_clean": "مذہب",
+    "pa_vocalized": "مَذہَب",
+    "ipa": "modʒhab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাজহাব",
+    "pa_clean": "مذہب",
+    "pa_vocalized": "مَذہَب",
+    "ipa": "madʒhab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মজুর",
+    "pa_clean": "مزدور",
+    "pa_vocalized": "مَزدُور",
+    "ipa": "modʒur",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মজদুর",
+    "pa_clean": "مزدور",
+    "pa_vocalized": "مَزدُور",
+    "ipa": "modʒdur",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মেজাজ",
+    "pa_clean": "مزاج",
+    "pa_vocalized": "مِزاج",
+    "ipa": "medʒadʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মজা",
+    "pa_clean": "مزہ",
+    "pa_vocalized": "مَزَہ",
+    "ipa": "mɔdʒa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাজার",
+    "pa_clean": "مزار",
+    "pa_vocalized": "مَزار",
+    "ipa": "madʒar",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাজার",
+    "pa_clean": "بازار",
+    "pa_vocalized": "بازار",
+    "ipa": "badʒar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওজন",
+    "pa_clean": "وزن",
+    "pa_vocalized": "وَزن",
+    "ipa": "odʒon",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "অজু",
+    "pa_clean": "وضو",
+    "pa_vocalized": "وُضُو",
+    "ipa": "odʒu",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওজু",
+    "pa_clean": "وضو",
+    "pa_vocalized": "وُضُو",
+    "ipa": "odʒu",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "উজির",
+    "pa_clean": "وزیر",
+    "pa_vocalized": "وَزِیر",
+    "ipa": "udʒir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইজ্জত",
+    "pa_clean": "عزت",
+    "pa_vocalized": "عِزَّت",
+    "ipa": "iddʒot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইজারা",
+    "pa_clean": "اجارہ",
+    "pa_vocalized": "اِجارَہ",
+    "ipa": "idʒara",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইজতেমা",
+    "pa_clean": "اجتماع",
+    "pa_vocalized": "اِجتِماع",
+    "ipa": "idʒtema",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজান",
+    "pa_clean": "اذان",
+    "pa_vocalized": "اَذان",
+    "ipa": "adʒan",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আযান",
+    "pa_clean": "اذان",
+    "pa_vocalized": "اَذان",
+    "ipa": "adʒan",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজাব",
+    "pa_clean": "عذاب",
+    "pa_vocalized": "عَذاب",
+    "ipa": "adʒab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজীব",
+    "pa_clean": "عجیب",
+    "pa_vocalized": "عَجِیب",
+    "ipa": "adʒib",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজব",
+    "pa_clean": "عجب",
+    "pa_vocalized": "عَجَب",
+    "ipa": "adʒob",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজাদ",
+    "pa_clean": "آزاد",
+    "pa_vocalized": "آزاد",
+    "ipa": "adʒad",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজাদি",
+    "pa_clean": "آزادی",
+    "pa_vocalized": "آزادِی",
+    "ipa": "adʒadi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আন্দাজ",
+    "pa_clean": "انداز",
+    "pa_vocalized": "اَنداز",
+    "ipa": "andadʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আওয়াজ",
+    "pa_clean": "آواز",
+    "pa_vocalized": "آواز",
+    "ipa": "awadʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রোজ",
+    "pa_clean": "روز",
+    "pa_vocalized": "روز",
+    "ipa": "rodʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রোজা",
+    "pa_clean": "روزہ",
+    "pa_vocalized": "روزَہ",
+    "ipa": "rodʒa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রোজগার",
+    "pa_clean": "روزگار",
+    "pa_vocalized": "روزگار",
+    "ipa": "rodʒgar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রাজি",
+    "pa_clean": "راضی",
+    "pa_vocalized": "راضِی",
+    "ipa": "radʒi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নারাজ",
+    "pa_clean": "ناراض",
+    "pa_vocalized": "ناراض",
+    "ipa": "naradʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রমজান",
+    "pa_clean": "رمضان",
+    "pa_vocalized": "رَمَضان",
+    "ipa": "romdʒan",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কাজি",
+    "pa_clean": "قاضی",
+    "pa_vocalized": "قاضِی",
+    "ipa": "kadʒi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কর্জ",
+    "pa_clean": "قرض",
+    "pa_vocalized": "قَرض",
+    "ipa": "kɔrdʒo",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফরজ",
+    "pa_clean": "فرض",
+    "pa_vocalized": "فَرض",
+    "ipa": "fɔrodʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গজব",
+    "pa_clean": "غضب",
+    "pa_vocalized": "غَضَب",
+    "ipa": "gɔdʒob",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গজল",
+    "pa_clean": "غزل",
+    "pa_vocalized": "غَزَل",
+    "ipa": "gɔdʒol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গাজি",
+    "pa_clean": "غازی",
+    "pa_vocalized": "غازِی",
+    "ipa": "gadʒi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কাগজ",
+    "pa_clean": "کاغذ",
+    "pa_vocalized": "کاغَذ",
+    "ipa": "kagodʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মগজ",
+    "pa_clean": "مغز",
+    "pa_vocalized": "مَغز",
+    "ipa": "mɔgodʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাজা",
+    "pa_clean": "تازہ",
+    "pa_vocalized": "تازَہ",
+    "ipa": "tadʒa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাজিয়া",
+    "pa_clean": "تعزیہ",
+    "pa_vocalized": "تَعزِیَہ",
+    "ipa": "tadʒija",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তমিজ",
+    "pa_clean": "تمیز",
+    "pa_vocalized": "تَمِیز",
+    "ipa": "tomidʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তর্জমা",
+    "pa_clean": "ترجمہ",
+    "pa_vocalized": "تَرجُمَہ",
+    "ipa": "tɔrdʒoma",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাবিজ",
+    "pa_clean": "تعویذ",
+    "pa_vocalized": "تَعوِیذ",
+    "ipa": "tabidʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নামাজ",
+    "pa_clean": "نماز",
+    "pa_vocalized": "نَماز",
+    "ipa": "namadʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দরজা",
+    "pa_clean": "درجہ",
+    "pa_vocalized": "دَرجَہ",
+    "ipa": "dɔrdʒa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দর্জি",
+    "pa_clean": "درزی",
+    "pa_vocalized": "دَرزِی",
+    "ipa": "dordʒi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাজা",
+    "pa_clean": "سزا",
+    "pa_vocalized": "سَزا",
+    "ipa": "ʃadʒa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাজিশ",
+    "pa_clean": "سازش",
+    "pa_vocalized": "سازِش",
+    "ipa": "ʃadʒiʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাবজি",
+    "pa_clean": "سبزی",
+    "pa_vocalized": "سَبزِی",
+    "ipa": "ʃobdʒi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সবজি",
+    "pa_clean": "سبزی",
+    "pa_vocalized": "سَبزِی",
+    "ipa": "ʃobdʒi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সবুজ",
+    "pa_clean": "سبز",
+    "pa_vocalized": "سَبز",
+    "ipa": "ʃobudʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাজার",
+    "pa_clean": "ہزار",
+    "pa_vocalized": "ہَزار",
+    "ipa": "hadʒar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খাজনা",
+    "pa_clean": "خزانہ",
+    "pa_vocalized": "خَزانَہ",
+    "ipa": "kʰadʒna",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খারিজ",
+    "pa_clean": "خارج",
+    "pa_vocalized": "خارِج",
+    "ipa": "kʰaridʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কামিজ",
+    "pa_clean": "قمیض",
+    "pa_vocalized": "قَمِیض",
+    "ipa": "kamidʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মৌজা",
+    "pa_clean": "موضع",
+    "pa_vocalized": "مَوضَع",
+    "ipa": "moudʒa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মোজা",
+    "pa_clean": "موزہ",
+    "pa_vocalized": "موزَہ",
+    "ipa": "modʒa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "এজাহার",
+    "pa_clean": "اظہار",
+    "pa_vocalized": "اِظہار",
+    "ipa": "edʒahar",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হিজরত",
+    "pa_clean": "ہجرت",
+    "pa_vocalized": "ہِجرَت",
+    "ipa": "hidʒrot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হিজরি",
+    "pa_clean": "ہجری",
+    "pa_vocalized": "ہِجرِی",
+    "ipa": "hidʒri",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "লফজ",
+    "pa_clean": "لفظ",
+    "pa_vocalized": "لَفظ",
+    "ipa": "lɔfodʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হেফাজত",
+    "pa_clean": "حفاظت",
+    "pa_vocalized": "حِفاظَت",
+    "ipa": "hefadʒot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাফেজ",
+    "pa_clean": "حافظ",
+    "pa_vocalized": "حافِظ",
+    "ipa": "hafedʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মসজিদ",
+    "pa_clean": "مسجد",
+    "pa_vocalized": "مَسجِد",
+    "ipa": "mosdʒid",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুজাহিদ",
+    "pa_clean": "مجاہد",
+    "pa_vocalized": "مُجاہِد",
+    "ipa": "mudʒahid",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মোয়াজ্জিন",
+    "pa_clean": "موذن",
+    "pa_vocalized": "مُؤَذِّن",
+    "ipa": "mojaddʒin",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মেজবান",
+    "pa_clean": "میزبان",
+    "pa_vocalized": "مِیزبان",
+    "ipa": "medʒban",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পেঁয়াজ",
+    "pa_clean": "پیاز",
+    "pa_vocalized": "پِیاز",
+    "ipa": "pẽjadʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তরমুজ",
+    "pa_clean": "تربوز",
+    "pa_vocalized": "تَربُوز",
+    "ipa": "tormudʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খরমুজ",
+    "pa_clean": "خربوزہ",
+    "pa_vocalized": "خَربُوزَہ",
+    "ipa": "kʰormudʒ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বুজুর্গ",
+    "pa_clean": "بزرگ",
+    "pa_vocalized": "بُزُرگ",
+    "ipa": "budʒurgo",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইন্তেজার",
+    "pa_clean": "انتظار",
+    "pa_vocalized": "اِنتِظار",
+    "ipa": "intedʒar",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইজাজত",
+    "pa_clean": "اجازت",
+    "pa_vocalized": "اِجازَت",
+    "ipa": "idʒadʒot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নিজাম",
+    "pa_clean": "نظام",
+    "pa_vocalized": "نِظام",
+    "ipa": "nidʒam",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নাজিল",
+    "pa_clean": "نازل",
+    "pa_vocalized": "نازِل",
+    "ipa": "nadʒil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজম",
+    "pa_clean": "اعظم",
+    "pa_vocalized": "اَعظَم",
+    "ipa": "adʒom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজিমা",
+    "pa_clean": "عظیم",
+    "pa_vocalized": "عَظِیم",
+    "ipa": "adʒim",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজিম",
+    "pa_clean": "عظیم",
+    "pa_vocalized": "عَظِیم",
+    "ipa": "adʒim",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আজরাইল",
+    "pa_clean": "عزرائیل",
+    "pa_vocalized": "عِزرائِیل",
+    "ipa": "adʒrail",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মিরাজ",
+    "pa_clean": "معراج",
+    "pa_vocalized": "مِعراج",
+    "ipa": "miradʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মেরাজ",
+    "pa_clean": "معراج",
+    "pa_vocalized": "مِعراج",
+    "ipa": "meradʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফজর",
+    "pa_clean": "فجر",
+    "pa_vocalized": "فَجر",
+    "ipa": "fɔdʒor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফজিলত",
+    "pa_clean": "فضیلت",
+    "pa_vocalized": "فَضِیلَت",
+    "ipa": "fodʒilot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাজিম",
+    "pa_clean": "تعظیم",
+    "pa_vocalized": "تَعظِیم",
+    "ipa": "tadʒim",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওজীফা",
+    "pa_clean": "وظیفہ",
+    "pa_vocalized": "وَظِیفَہ",
+    "ipa": "odʒifa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "অজিফা",
+    "pa_clean": "وظیفہ",
+    "pa_vocalized": "وَظِیفَہ",
+    "ipa": "odʒifa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মির্জা",
+    "pa_clean": "مرزا",
+    "pa_vocalized": "مِرزا",
+    "ipa": "mirdʒa",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সালাম",
+    "pa_clean": "سلام",
+    "pa_vocalized": "سَلام",
+    "ipa": "salam",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সবর",
+    "pa_clean": "صبر",
+    "pa_vocalized": "صَبر",
+    "ipa": "ʃɔbor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সওয়াব",
+    "pa_clean": "ثواب",
+    "pa_vocalized": "ثَواب",
+    "ipa": "sɔwab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সওয়াল",
+    "pa_clean": "سوال",
+    "pa_vocalized": "سَوال",
+    "ipa": "sɔwal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাবিত",
+    "pa_clean": "ثابت",
+    "pa_vocalized": "ثابِت",
+    "ipa": "sabit",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাফ",
+    "pa_clean": "صاف",
+    "pa_vocalized": "صاف",
+    "ipa": "saf",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাহেব",
+    "pa_clean": "صاحب",
+    "pa_vocalized": "صاحِب",
+    "ipa": "ʃaheb",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাহাবা",
+    "pa_clean": "صحابہ",
+    "pa_vocalized": "صَحابَہ",
+    "ipa": "sahaba",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাহাবি",
+    "pa_clean": "صحابی",
+    "pa_vocalized": "صَحابِی",
+    "ipa": "sahabi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সদকা",
+    "pa_clean": "صدقہ",
+    "pa_vocalized": "صَدَقَہ",
+    "ipa": "sɔdka",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সদর",
+    "pa_clean": "صدر",
+    "pa_vocalized": "صَدر",
+    "ipa": "ʃɔdor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সুরত",
+    "pa_clean": "صورت",
+    "pa_vocalized": "صُورَت",
+    "ipa": "ʃurot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাবান",
+    "pa_clean": "صابن",
+    "pa_vocalized": "صابُن",
+    "ipa": "ʃaban",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সালিশ",
+    "pa_clean": "ثالث",
+    "pa_vocalized": "ثالِث",
+    "ipa": "ʃaliʃ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সহিহ",
+    "pa_clean": "صحیح",
+    "pa_vocalized": "صَحِیح",
+    "ipa": "sohih",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সফর",
+    "pa_clean": "سفر",
+    "pa_vocalized": "سَفَر",
+    "ipa": "sɔfor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সরকার",
+    "pa_clean": "سرکار",
+    "pa_vocalized": "سَرکار",
+    "ipa": "ʃɔrkar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সর্দার",
+    "pa_clean": "سردار",
+    "pa_vocalized": "سَردار",
+    "ipa": "ʃɔrdar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সুলতান",
+    "pa_clean": "سلطان",
+    "pa_vocalized": "سُلطان",
+    "ipa": "sultan",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সালতানাত",
+    "pa_clean": "سلطنت",
+    "pa_vocalized": "سَلطَنَت",
+    "ipa": "saltanat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সুন্নত",
+    "pa_clean": "سنت",
+    "pa_vocalized": "سُنَّت",
+    "ipa": "sunnot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সুন্নাহ",
+    "pa_clean": "سنت",
+    "pa_vocalized": "سُنَّت",
+    "ipa": "sunnah",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সুরা",
+    "pa_clean": "سورۃ",
+    "pa_vocalized": "سُورَۃ",
+    "ipa": "sura",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সূরা",
+    "pa_clean": "سورۃ",
+    "pa_vocalized": "سُورَۃ",
+    "ipa": "sura",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাদা",
+    "pa_clean": "سادہ",
+    "pa_vocalized": "سادَہ",
+    "ipa": "ʃada",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সস্তা",
+    "pa_clean": "سستا",
+    "pa_vocalized": "سَستا",
+    "ipa": "ʃɔsta",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সুদ",
+    "pa_clean": "سود",
+    "pa_vocalized": "سُود",
+    "ipa": "ʃud",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সুপারিশ",
+    "pa_clean": "سفارش",
+    "pa_vocalized": "سِفارِش",
+    "ipa": "ʃupariʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সৈয়দ",
+    "pa_clean": "سید",
+    "pa_vocalized": "سَیِّد",
+    "ipa": "sɔjjod",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সিপাহি",
+    "pa_clean": "سپاہی",
+    "pa_vocalized": "سِپاہِی",
+    "ipa": "ʃipahi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সুরমা",
+    "pa_clean": "سرمہ",
+    "pa_vocalized": "سُرمَہ",
+    "ipa": "ʃurma",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সেতার",
+    "pa_clean": "ستار",
+    "pa_vocalized": "سِتار",
+    "ipa": "ʃetar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সালোয়ার",
+    "pa_clean": "شلوار",
+    "pa_vocalized": "شَلوار",
+    "ipa": "ʃalowar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাবাস",
+    "pa_clean": "شاباش",
+    "pa_vocalized": "شاباش",
+    "ipa": "ʃabaʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": false,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাল",
+    "pa_clean": "سال",
+    "pa_vocalized": "سال",
+    "ipa": "ʃal",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সিলসিলা",
+    "pa_clean": "سلسلہ",
+    "pa_vocalized": "سِلسِلَہ",
+    "ipa": "silsila",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হিসাব",
+    "pa_clean": "حساب",
+    "pa_vocalized": "حِساب",
+    "ipa": "hisab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইসলাম",
+    "pa_clean": "اسلام",
+    "pa_vocalized": "اِسلام",
+    "ipa": "islam",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুসলিম",
+    "pa_clean": "مسلم",
+    "pa_vocalized": "مُسلِم",
+    "ipa": "muslim",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুসলমান",
+    "pa_clean": "مسلمان",
+    "pa_vocalized": "مُسَلمان",
+    "ipa": "musolman",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুসাফির",
+    "pa_clean": "مسافر",
+    "pa_vocalized": "مُسافِر",
+    "ipa": "musafir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুসিবত",
+    "pa_clean": "مصیبت",
+    "pa_vocalized": "مُصِیبَت",
+    "ipa": "musibot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাদ্রাসা",
+    "pa_clean": "مدرسہ",
+    "pa_vocalized": "مَدرَسَہ",
+    "ipa": "madrasa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মসলা",
+    "pa_clean": "مصالحہ",
+    "pa_vocalized": "مَصالَحَہ",
+    "ipa": "mɔʃla",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাসালা",
+    "pa_clean": "مسئلہ",
+    "pa_vocalized": "مَسئَلَہ",
+    "ipa": "masala",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাসয়ালা",
+    "pa_clean": "مسئلہ",
+    "pa_vocalized": "مَسئَلَہ",
+    "ipa": "masala",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মৌসুম",
+    "pa_clean": "موسم",
+    "pa_vocalized": "مَوسِم",
+    "ipa": "mouʃum",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মওসুম",
+    "pa_clean": "موسم",
+    "pa_vocalized": "مَوسِم",
+    "ipa": "mɔoʃum",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কসম",
+    "pa_clean": "قسم",
+    "pa_vocalized": "قَسَم",
+    "ipa": "kɔsom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কিসমত",
+    "pa_clean": "قسمت",
+    "pa_vocalized": "قِسمَت",
+    "ipa": "kismot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কিসসা",
+    "pa_clean": "قصہ",
+    "pa_vocalized": "قِصَّہ",
+    "ipa": "kissa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কাসিদা",
+    "pa_clean": "قصیدہ",
+    "pa_vocalized": "قَصِیدَہ",
+    "ipa": "kasida",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কসুর",
+    "pa_clean": "قصور",
+    "pa_vocalized": "قُصُور",
+    "ipa": "kosur",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খাস",
+    "pa_clean": "خاص",
+    "pa_vocalized": "خاصّ",
+    "ipa": "kʰaʃ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খুলাসা",
+    "pa_clean": "خلاصہ",
+    "pa_vocalized": "خُلاصَہ",
+    "ipa": "kʰulasa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফয়সালা",
+    "pa_clean": "فیصلہ",
+    "pa_vocalized": "فَیصَلَہ",
+    "ipa": "fɔjʃala",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফাসাদ",
+    "pa_clean": "فساد",
+    "pa_vocalized": "فَساد",
+    "ipa": "fasad",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফসল",
+    "pa_clean": "فصل",
+    "pa_vocalized": "فَصل",
+    "ipa": "fɔʃol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আসল",
+    "pa_clean": "اصل",
+    "pa_vocalized": "اَصل",
+    "ipa": "aʃol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আসামি",
+    "pa_clean": "اسامی",
+    "pa_vocalized": "اَسامِی",
+    "ipa": "aʃami",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আসমান",
+    "pa_clean": "آسمان",
+    "pa_vocalized": "آسمان",
+    "ipa": "aʃman",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আসান",
+    "pa_clean": "آسان",
+    "pa_vocalized": "آسان",
+    "ipa": "aʃan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আসর",
+    "pa_clean": "عصر",
+    "pa_vocalized": "عَصر",
+    "ipa": "aʃor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আফসোস",
+    "pa_clean": "افسوس",
+    "pa_vocalized": "اَفسوس",
+    "ipa": "afʃoʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আস্তে",
+    "pa_clean": "آہستہ",
+    "pa_vocalized": "آہِستَہ",
+    "ipa": "aste",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": false,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইস্তফা",
+    "pa_clean": "استعفیٰ",
+    "pa_vocalized": "اِستِعفیٰ",
+    "ipa": "istofa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইতিহাস",
+    "pa_clean": "اتہاس",
+    "pa_vocalized": "اِتِہاس",
+    "ipa": "itihas",
+    "origin": "bengali",
+    "category": "core",
+    "allow_suffix_split": true,
+    "priority": 20
+  },
+  {
+    "bn_word": "ইনসাফ",
+    "pa_clean": "انصاف",
+    "pa_vocalized": "اِنصاف",
+    "ipa": "insaf",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "এহসান",
+    "pa_clean": "احسان",
+    "pa_vocalized": "اِحسان",
+    "ipa": "ehsan",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "অছিলা",
+    "pa_clean": "وسیلہ",
+    "pa_vocalized": "وَسِیلَہ",
+    "ipa": "otʃʰila",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওসিলা",
+    "pa_clean": "وسیلہ",
+    "pa_vocalized": "وَسِیلَہ",
+    "ipa": "osila",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "উস্তাদ",
+    "pa_clean": "استاد",
+    "pa_vocalized": "اُستاد",
+    "ipa": "ustad",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওস্তাদ",
+    "pa_clean": "استاد",
+    "pa_vocalized": "اُستاد",
+    "ipa": "ostad",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দোস্ত",
+    "pa_clean": "دوست",
+    "pa_vocalized": "دوست",
+    "ipa": "dosto",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দস্তখত",
+    "pa_clean": "دستخط",
+    "pa_vocalized": "دَستخَط",
+    "ipa": "dɔstokʰot",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দস্তুর",
+    "pa_clean": "دستور",
+    "pa_vocalized": "دَستُور",
+    "ipa": "dostur",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রাস্তা",
+    "pa_clean": "راستہ",
+    "pa_vocalized": "راستَہ",
+    "ipa": "rasta",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রসিদ",
+    "pa_clean": "رسید",
+    "pa_vocalized": "رَسِید",
+    "ipa": "roʃid",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রাসুল",
+    "pa_clean": "رسول",
+    "pa_vocalized": "رَسُول",
+    "ipa": "rasul",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাদিস",
+    "pa_clean": "حدیث",
+    "pa_vocalized": "حَدِیث",
+    "ipa": "hadis",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওয়ারিশ",
+    "pa_clean": "وارث",
+    "pa_vocalized": "وارِث",
+    "ipa": "wariʃ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওয়ারিস",
+    "pa_clean": "وارث",
+    "pa_vocalized": "وارِث",
+    "ipa": "waris",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মর্সিয়া",
+    "pa_clean": "مرثیہ",
+    "pa_vocalized": "مَرثِیَہ",
+    "ipa": "morsija",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাসবিহ",
+    "pa_clean": "تسبیح",
+    "pa_vocalized": "تَسبِیح",
+    "ipa": "tasbih",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাফসির",
+    "pa_clean": "تفسیر",
+    "pa_vocalized": "تَفسِیر",
+    "ipa": "tafsir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তহসিল",
+    "pa_clean": "تحصیل",
+    "pa_vocalized": "تَحصِیل",
+    "ipa": "tohsil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তহসিলদার",
+    "pa_clean": "تحصیلدار",
+    "pa_vocalized": "تَحصِیلدار",
+    "ipa": "tohsildar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তসবির",
+    "pa_clean": "تصویر",
+    "pa_vocalized": "تَصوِیر",
+    "ipa": "tosbir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নসল",
+    "pa_clean": "نسل",
+    "pa_vocalized": "نَسل",
+    "ipa": "nɔsol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নসিব",
+    "pa_clean": "نصیب",
+    "pa_vocalized": "نَصِیب",
+    "ipa": "nosib",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নসিহত",
+    "pa_clean": "نصیحت",
+    "pa_vocalized": "نَصِیحَت",
+    "ipa": "nosihat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পছন্দ",
+    "pa_clean": "پسند",
+    "pa_vocalized": "پَسَند",
+    "ipa": "pɔtʃʰondo",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "লোকসান",
+    "pa_clean": "نقصان",
+    "pa_vocalized": "نُقصان",
+    "ipa": "lokʃan",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মায়ুস",
+    "pa_clean": "مایوس",
+    "pa_vocalized": "مایُوس",
+    "ipa": "majus",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হামসায়া",
+    "pa_clean": "ہمسایہ",
+    "pa_vocalized": "ہَمسایَہ",
+    "ipa": "hamʃaja",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বরখাস্ত",
+    "pa_clean": "برخاست",
+    "pa_vocalized": "بَرخاست",
+    "ipa": "bɔrkʰasto",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দরখাস্ত",
+    "pa_clean": "درخواست",
+    "pa_vocalized": "دَرخواست",
+    "ipa": "dɔrkʰasto",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মকসুদ",
+    "pa_clean": "مقصود",
+    "pa_vocalized": "مَقصُود",
+    "ipa": "moksud",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইখলাস",
+    "pa_clean": "اخلاص",
+    "pa_vocalized": "اِخلاص",
+    "ipa": "ikʰlas",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কলম",
+    "pa_clean": "قلم",
+    "pa_vocalized": "قَلَم",
+    "ipa": "kɔlom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "কদর",
+    "pa_clean": "قدر",
+    "pa_vocalized": "قَدر",
+    "ipa": "kɔdor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কদম",
+    "pa_clean": "قدم",
+    "pa_vocalized": "قَدَم",
+    "ipa": "kɔdom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কবর",
+    "pa_clean": "قبر",
+    "pa_vocalized": "قَبر",
+    "ipa": "kɔbor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কবুল",
+    "pa_clean": "قبول",
+    "pa_vocalized": "قَبُول",
+    "ipa": "kobul",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কানুন",
+    "pa_clean": "قانون",
+    "pa_vocalized": "قانُون",
+    "ipa": "kanun",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কায়েম",
+    "pa_clean": "قائم",
+    "pa_vocalized": "قائِم",
+    "ipa": "kajem",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কায়দা",
+    "pa_clean": "قاعدہ",
+    "pa_vocalized": "قاعِدَہ",
+    "ipa": "kajda",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কিয়ামত",
+    "pa_clean": "قیامت",
+    "pa_vocalized": "قِیامَت",
+    "ipa": "kijamot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কয়েদ",
+    "pa_clean": "قید",
+    "pa_vocalized": "قَید",
+    "ipa": "kɔjed",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কয়েদি",
+    "pa_clean": "قیدی",
+    "pa_vocalized": "قَیدِی",
+    "ipa": "kɔjedi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কওম",
+    "pa_clean": "قوم",
+    "pa_vocalized": "قَوم",
+    "ipa": "kɔom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কওমি",
+    "pa_clean": "قومی",
+    "pa_vocalized": "قَومِی",
+    "ipa": "kɔomi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কুরআন",
+    "pa_clean": "قرآن",
+    "pa_vocalized": "قُرآن",
+    "ipa": "kuran",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "কোরআন",
+    "pa_clean": "قرآن",
+    "pa_vocalized": "قُرآن",
+    "ipa": "koran",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "কুরবানি",
+    "pa_clean": "قربانی",
+    "pa_vocalized": "قُربانِی",
+    "ipa": "kurbani",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কোরবানি",
+    "pa_clean": "قربانی",
+    "pa_vocalized": "قُربانِی",
+    "ipa": "korbani",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কেল্লা",
+    "pa_clean": "قلعہ",
+    "pa_vocalized": "قِلعَہ",
+    "ipa": "kella",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কিল্লা",
+    "pa_clean": "قلعہ",
+    "pa_vocalized": "قِلعَہ",
+    "ipa": "killa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কিবলা",
+    "pa_clean": "قبلہ",
+    "pa_vocalized": "قِبلَہ",
+    "ipa": "kibla",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কেবলা",
+    "pa_clean": "قبلہ",
+    "pa_vocalized": "قِبلَہ",
+    "ipa": "kebla",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কোরমা",
+    "pa_clean": "قورمہ",
+    "pa_vocalized": "قورمَہ",
+    "ipa": "korma",
+    "origin": "turkic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কিমা",
+    "pa_clean": "قیمہ",
+    "pa_vocalized": "قِیمَہ",
+    "ipa": "kima",
+    "origin": "turkic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কিমতি",
+    "pa_clean": "قیمتی",
+    "pa_vocalized": "قِیمتِی",
+    "ipa": "kimti",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কিতাব",
+    "pa_clean": "کتاب",
+    "pa_vocalized": "کِتاب",
+    "ipa": "kitab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কামরা",
+    "pa_clean": "کمرہ",
+    "pa_vocalized": "کَمرَہ",
+    "ipa": "kamra",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কারিগর",
+    "pa_clean": "کاریگر",
+    "pa_vocalized": "کارِیگَر",
+    "ipa": "karigor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কারখানা",
+    "pa_clean": "کارخانہ",
+    "pa_vocalized": "کارخانَہ",
+    "ipa": "karkʰana",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কাবাব",
+    "pa_clean": "کباب",
+    "pa_vocalized": "کَباب",
+    "ipa": "kabab",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কিশমিশ",
+    "pa_clean": "کشمش",
+    "pa_vocalized": "کِشمِش",
+    "ipa": "kiʃmiʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কলিজা",
+    "pa_clean": "کلیجہ",
+    "pa_vocalized": "کَلِیجَہ",
+    "ipa": "kolidʒa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কম",
+    "pa_clean": "کم",
+    "pa_vocalized": "کَم",
+    "ipa": "kɔm",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "কাবিন",
+    "pa_clean": "کابین",
+    "pa_vocalized": "کابِین",
+    "ipa": "kabin",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কাবিননামা",
+    "pa_clean": "کابین نامہ",
+    "pa_vocalized": "کابِین نامَہ",
+    "ipa": "kabinnama",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কাফের",
+    "pa_clean": "کافر",
+    "pa_vocalized": "کافِر",
+    "ipa": "kafer",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কুফর",
+    "pa_clean": "کفر",
+    "pa_vocalized": "کُفر",
+    "ipa": "kufɔr",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "করম",
+    "pa_clean": "کرم",
+    "pa_vocalized": "کَرَم",
+    "ipa": "kɔrom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "হক",
+    "pa_clean": "حق",
+    "pa_vocalized": "حَقّ",
+    "ipa": "hɔk",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হকিকত",
+    "pa_clean": "حقیقت",
+    "pa_vocalized": "حَقِیقَت",
+    "ipa": "hokikot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আকল",
+    "pa_clean": "عقل",
+    "pa_vocalized": "عَقل",
+    "ipa": "akol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আকিদা",
+    "pa_clean": "عقیدہ",
+    "pa_vocalized": "عَقِیدَہ",
+    "ipa": "akida",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আকিকা",
+    "pa_clean": "عقیقہ",
+    "pa_vocalized": "عَقِیقَہ",
+    "ipa": "akika",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আশেক",
+    "pa_clean": "عاشق",
+    "pa_vocalized": "عاشِق",
+    "ipa": "aʃek",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাশুক",
+    "pa_clean": "معشوق",
+    "pa_vocalized": "مَعشُوق",
+    "ipa": "maʃuk",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইশক",
+    "pa_clean": "عشق",
+    "pa_vocalized": "عِشق",
+    "ipa": "iʃko",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "এলাকা",
+    "pa_clean": "علاقہ",
+    "pa_vocalized": "عَلاقَہ",
+    "ipa": "elaka",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওয়াক্ত",
+    "pa_clean": "وقت",
+    "pa_vocalized": "وَقت",
+    "ipa": "wakto",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওয়াকফ",
+    "pa_clean": "وقف",
+    "pa_vocalized": "وَقف",
+    "ipa": "wakfo",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নকল",
+    "pa_clean": "نقل",
+    "pa_vocalized": "نَقل",
+    "ipa": "nɔkol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নগদ",
+    "pa_clean": "نقد",
+    "pa_vocalized": "نَقد",
+    "ipa": "nɔgod",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নকশা",
+    "pa_clean": "نقشہ",
+    "pa_vocalized": "نَقشَہ",
+    "ipa": "nɔkʃa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাকি",
+    "pa_clean": "باقی",
+    "pa_vocalized": "باقِی",
+    "ipa": "baki",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বকেয়া",
+    "pa_clean": "بقایا",
+    "pa_vocalized": "بَقایا",
+    "ipa": "bɔkeja",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তরক্কি",
+    "pa_clean": "ترقی",
+    "pa_vocalized": "تَرَقّی",
+    "ipa": "tɔrokki",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তরিকত",
+    "pa_clean": "طریقت",
+    "pa_vocalized": "طَرِیقَت",
+    "ipa": "torikot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তালুক",
+    "pa_clean": "تعلق",
+    "pa_vocalized": "تَعَلُّق",
+    "ipa": "taluk",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তালুকদার",
+    "pa_clean": "تعلقدار",
+    "pa_vocalized": "تَعَلُّقدار",
+    "ipa": "talukdar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাকওয়া",
+    "pa_clean": "تقویٰ",
+    "pa_vocalized": "تَقویٰ",
+    "ipa": "takwa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাকদির",
+    "pa_clean": "تقدیر",
+    "pa_vocalized": "تَقدِیر",
+    "ipa": "takdir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তকদির",
+    "pa_clean": "تقدیر",
+    "pa_vocalized": "تَقدِیر",
+    "ipa": "tokdir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তালাক",
+    "pa_clean": "طلاق",
+    "pa_vocalized": "طَلاق",
+    "ipa": "talak",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হুকুম",
+    "pa_clean": "حکم",
+    "pa_vocalized": "حُکم",
+    "ipa": "hukum",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হুকুমত",
+    "pa_clean": "حکومت",
+    "pa_vocalized": "حُکُومَت",
+    "ipa": "hukumot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাকিম",
+    "pa_clean": "حکیم",
+    "pa_vocalized": "حَکِیم",
+    "ipa": "hakim",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "উকিল",
+    "pa_clean": "وکیل",
+    "pa_vocalized": "وَکِیل",
+    "ipa": "ukil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মক্কেল",
+    "pa_clean": "موکل",
+    "pa_vocalized": "مُوَکِّل",
+    "ipa": "mɔkkel",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফকির",
+    "pa_clean": "فقیر",
+    "pa_vocalized": "فَقِیر",
+    "ipa": "fokir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফিকির",
+    "pa_clean": "فکر",
+    "pa_vocalized": "فِکر",
+    "ipa": "fikir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফিকহ",
+    "pa_clean": "فقہ",
+    "pa_vocalized": "فِقہ",
+    "ipa": "fikoh",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সদাকাহ",
+    "pa_clean": "صدقہ",
+    "pa_vocalized": "صَدَقَہ",
+    "ipa": "sɔdakah",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শক",
+    "pa_clean": "شک",
+    "pa_vocalized": "شَکّ",
+    "ipa": "ʃɔk",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "শখ",
+    "pa_clean": "شوق",
+    "pa_vocalized": "شَوق",
+    "ipa": "ʃɔkʰ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শুকরিয়া",
+    "pa_clean": "شکریہ",
+    "pa_vocalized": "شُکرِیَہ",
+    "ipa": "ʃukrija",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শোকর",
+    "pa_clean": "شکر",
+    "pa_vocalized": "شُکر",
+    "ipa": "ʃokor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দোকান",
+    "pa_clean": "دکان",
+    "pa_vocalized": "دُکان",
+    "ipa": "dokan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দরকার",
+    "pa_clean": "درکار",
+    "pa_vocalized": "دَرکار",
+    "ipa": "dɔrkar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "চাকর",
+    "pa_clean": "چاکر",
+    "pa_vocalized": "چاکَر",
+    "ipa": "tʃakor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "চাকরি",
+    "pa_clean": "چاکری",
+    "pa_vocalized": "چاکَرِی",
+    "ipa": "tʃakri",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নেক",
+    "pa_clean": "نیک",
+    "pa_vocalized": "نِیک",
+    "ipa": "nek",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নেকি",
+    "pa_clean": "نیکی",
+    "pa_vocalized": "نِیکِی",
+    "ipa": "neki",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পোশাক",
+    "pa_clean": "پوشاک",
+    "pa_vocalized": "پوشاک",
+    "ipa": "poʃak",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তোশক",
+    "pa_clean": "توشک",
+    "pa_vocalized": "توشَک",
+    "ipa": "toʃok",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মালিক",
+    "pa_clean": "مالک",
+    "pa_vocalized": "مالِک",
+    "ipa": "malik",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুলুক",
+    "pa_clean": "ملک",
+    "pa_vocalized": "مُلک",
+    "ipa": "muluk",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুশকিল",
+    "pa_clean": "مشکل",
+    "pa_vocalized": "مُشکِل",
+    "ipa": "muʃkil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "একিন",
+    "pa_clean": "یقین",
+    "pa_vocalized": "یَقِین",
+    "ipa": "ekin",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইয়াকিন",
+    "pa_clean": "یقین",
+    "pa_vocalized": "یَقِین",
+    "ipa": "ijakin",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ব্যাংক",
+    "pa_clean": "بینک",
+    "pa_vocalized": "بَینک",
+    "ipa": "bæŋk",
+    "origin": "english",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "খবর",
+    "pa_clean": "خبر",
+    "pa_vocalized": "خَبَر",
+    "ipa": "kʰɔbor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খেয়াল",
+    "pa_clean": "خیال",
+    "pa_vocalized": "خَیال",
+    "ipa": "kʰejal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খালি",
+    "pa_clean": "خالی",
+    "pa_vocalized": "خالِی",
+    "ipa": "kʰali",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খতম",
+    "pa_clean": "ختم",
+    "pa_vocalized": "خَتم",
+    "ipa": "kʰɔtom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খরচ",
+    "pa_clean": "خرچ",
+    "pa_vocalized": "خَرچ",
+    "ipa": "kʰɔrotʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খারাপ",
+    "pa_clean": "خراب",
+    "pa_vocalized": "خَراب",
+    "ipa": "kʰarap",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খরাব",
+    "pa_clean": "خراب",
+    "pa_vocalized": "خَراب",
+    "ipa": "kʰɔrab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খুব",
+    "pa_clean": "خوب",
+    "pa_vocalized": "خُوب",
+    "ipa": "kʰub",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খুশি",
+    "pa_clean": "خوشی",
+    "pa_vocalized": "خُوشِی",
+    "ipa": "kʰuʃi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খুন",
+    "pa_clean": "خون",
+    "pa_vocalized": "خُون",
+    "ipa": "kʰun",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খুনি",
+    "pa_clean": "خونی",
+    "pa_vocalized": "خُونِی",
+    "ipa": "kʰuni",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খেদমত",
+    "pa_clean": "خدمت",
+    "pa_vocalized": "خِدمَت",
+    "ipa": "kʰedmot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খয়রাত",
+    "pa_clean": "خیرات",
+    "pa_vocalized": "خَیرات",
+    "ipa": "kʰɔjrat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খতিব",
+    "pa_clean": "خطیب",
+    "pa_vocalized": "خَطِیب",
+    "ipa": "kʰotib",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খুতবা",
+    "pa_clean": "خطبہ",
+    "pa_vocalized": "خُطبَہ",
+    "ipa": "kʰutba",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খত",
+    "pa_clean": "خط",
+    "pa_vocalized": "خَطّ",
+    "ipa": "kʰɔt",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খাম",
+    "pa_clean": "خام",
+    "pa_vocalized": "خام",
+    "ipa": "kʰam",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খামোশ",
+    "pa_clean": "خاموش",
+    "pa_vocalized": "خاموش",
+    "ipa": "kʰamoʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খোয়াব",
+    "pa_clean": "خواب",
+    "pa_vocalized": "خواب",
+    "ipa": "kʰowab",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খান",
+    "pa_clean": "خان",
+    "pa_vocalized": "خان",
+    "ipa": "kʰan",
+    "origin": "turkic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খাতুন",
+    "pa_clean": "خاتون",
+    "pa_vocalized": "خاتُون",
+    "ipa": "kʰatun",
+    "origin": "turkic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খানদান",
+    "pa_clean": "خاندان",
+    "pa_vocalized": "خاندان",
+    "ipa": "kʰandan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খলিফা",
+    "pa_clean": "خلیفہ",
+    "pa_vocalized": "خَلِیفَہ",
+    "ipa": "kʰolifa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খেলাফত",
+    "pa_clean": "خلافت",
+    "pa_vocalized": "خِلافَت",
+    "ipa": "kʰelafot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তারিখ",
+    "pa_clean": "تاریخ",
+    "pa_vocalized": "تارِیخ",
+    "ipa": "tarikʰ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শেখ",
+    "pa_clean": "شیخ",
+    "pa_vocalized": "شَیخ",
+    "ipa": "ʃekʰ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দোজখ",
+    "pa_clean": "دوزخ",
+    "pa_vocalized": "دوزَخ",
+    "ipa": "dodʒokʰ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দাখিল",
+    "pa_clean": "داخل",
+    "pa_vocalized": "داخِل",
+    "ipa": "dakʰil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তনখা",
+    "pa_clean": "تنخواہ",
+    "pa_vocalized": "تَنخواہ",
+    "ipa": "tonkʰa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নখ",
+    "pa_clean": "ناخن",
+    "pa_vocalized": "ناخُن",
+    "ipa": "nɔkʰ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "তাখত",
+    "pa_clean": "تخت",
+    "pa_vocalized": "تَخت",
+    "ipa": "tɔkʰto",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তক্তা",
+    "pa_clean": "تختہ",
+    "pa_vocalized": "تَختَہ",
+    "ipa": "tɔkta",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আখিরাত",
+    "pa_clean": "آخرت",
+    "pa_vocalized": "آخِرَت",
+    "ipa": "akʰirat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আখেরাত",
+    "pa_clean": "آخرت",
+    "pa_vocalized": "آخِرَت",
+    "ipa": "akʰerat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আখলাক",
+    "pa_clean": "اخلاق",
+    "pa_vocalized": "اَخلاق",
+    "ipa": "akʰlak",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বুখার",
+    "pa_clean": "بخار",
+    "pa_vocalized": "بُخار",
+    "ipa": "bukʰar",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বুখারি",
+    "pa_clean": "بخاری",
+    "pa_vocalized": "بُخارِی",
+    "ipa": "bukʰari",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বকশিশ",
+    "pa_clean": "بخشش",
+    "pa_vocalized": "بَخشِش",
+    "ipa": "bɔkʃiʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গরিব",
+    "pa_clean": "غریب",
+    "pa_vocalized": "غَرِیب",
+    "ipa": "gorib",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "গলত",
+    "pa_clean": "غلط",
+    "pa_vocalized": "غَلَط",
+    "ipa": "gɔlot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গোলাম",
+    "pa_clean": "غلام",
+    "pa_vocalized": "غُلام",
+    "ipa": "golam",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গোলামি",
+    "pa_clean": "غلامی",
+    "pa_vocalized": "غُلامِی",
+    "ipa": "golami",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গোসল",
+    "pa_clean": "غسل",
+    "pa_vocalized": "غُسل",
+    "ipa": "goʃol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গালিচা",
+    "pa_clean": "غالیچہ",
+    "pa_vocalized": "غالِیچَہ",
+    "ipa": "galitʃa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গায়েব",
+    "pa_clean": "غائب",
+    "pa_vocalized": "غائِب",
+    "ipa": "gajeb",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গিবত",
+    "pa_clean": "غیبت",
+    "pa_vocalized": "غِیبَت",
+    "ipa": "gibot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গাফেল",
+    "pa_clean": "غافل",
+    "pa_vocalized": "غافِل",
+    "ipa": "gafel",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গুমর",
+    "pa_clean": "غرور",
+    "pa_vocalized": "غُرُور",
+    "ipa": "gumor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাগ",
+    "pa_clean": "باغ",
+    "pa_vocalized": "باغ",
+    "ipa": "bag",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাগান",
+    "pa_clean": "باغان",
+    "pa_vocalized": "باغان",
+    "ipa": "bagan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "বাগিচা",
+    "pa_clean": "باغیچہ",
+    "pa_vocalized": "باغِیچَہ",
+    "ipa": "bagitʃa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দাগ",
+    "pa_clean": "داغ",
+    "pa_vocalized": "داغ",
+    "ipa": "dag",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দাগি",
+    "pa_clean": "داغی",
+    "pa_vocalized": "داغِی",
+    "ipa": "dagi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দারোগা",
+    "pa_clean": "داروغہ",
+    "pa_vocalized": "داروغَہ",
+    "ipa": "daroga",
+    "origin": "turkic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাগরিব",
+    "pa_clean": "مغرب",
+    "pa_vocalized": "مَغرِب",
+    "ipa": "magrib",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বেগম",
+    "pa_clean": "بیگم",
+    "pa_vocalized": "بیگَم",
+    "ipa": "begom",
+    "origin": "turkic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পয়গাম",
+    "pa_clean": "پیغام",
+    "pa_vocalized": "پَیغام",
+    "ipa": "pɔjgam",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পয়গম্বর",
+    "pa_clean": "پیغمبر",
+    "pa_vocalized": "پَیغَمبَر",
+    "ipa": "pɔjgɔmbor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পয়গম্বার",
+    "pa_clean": "پیغمبر",
+    "pa_vocalized": "پَیغَمبَر",
+    "ipa": "pɔjgɔmbor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গ্রেপ্তার",
+    "pa_clean": "گرفتار",
+    "pa_vocalized": "گِرِفتار",
+    "ipa": "greptar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গোশত",
+    "pa_clean": "گوشت",
+    "pa_vocalized": "گوشت",
+    "ipa": "goʃto",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গোলাপ",
+    "pa_clean": "گلاب",
+    "pa_vocalized": "گُلاب",
+    "ipa": "golap",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গোলাপি",
+    "pa_clean": "گلابی",
+    "pa_vocalized": "گُلابِی",
+    "ipa": "golapi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গুনাহ",
+    "pa_clean": "گناہ",
+    "pa_vocalized": "گُناہ",
+    "ipa": "gunah",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "গুম",
+    "pa_clean": "گم",
+    "pa_vocalized": "گُم",
+    "ipa": "gum",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "পরগনা",
+    "pa_clean": "پرگنہ",
+    "pa_vocalized": "پَرگَنَہ",
+    "ipa": "pɔrgona",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শাগরিদ",
+    "pa_clean": "شاگرد",
+    "pa_vocalized": "شاگِرد",
+    "ipa": "ʃagrid",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আঙুর",
+    "pa_clean": "انگور",
+    "pa_vocalized": "اَنگُور",
+    "ipa": "aŋur",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রং",
+    "pa_clean": "رنگ",
+    "pa_vocalized": "رَنگ",
+    "ipa": "rɔŋ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রঙিন",
+    "pa_clean": "رنگین",
+    "pa_vocalized": "رَنگِین",
+    "ipa": "roŋin",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফায়দা",
+    "pa_clean": "فائدہ",
+    "pa_vocalized": "فائِدَہ",
+    "ipa": "fajda",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফতোয়া",
+    "pa_clean": "فتویٰ",
+    "pa_vocalized": "فَتویٰ",
+    "ipa": "fotowa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফিতরা",
+    "pa_clean": "فطرہ",
+    "pa_vocalized": "فِطرَہ",
+    "ipa": "fitra",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফিতনা",
+    "pa_clean": "فتنہ",
+    "pa_vocalized": "فِتنَہ",
+    "ipa": "fitna",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফেরেস্তা",
+    "pa_clean": "فرشتہ",
+    "pa_vocalized": "فِرِشتَہ",
+    "ipa": "feresta",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফেরেশতা",
+    "pa_clean": "فرشتہ",
+    "pa_vocalized": "فِرِشتَہ",
+    "ipa": "fereʃta",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফেরারি",
+    "pa_clean": "فراری",
+    "pa_vocalized": "فَرارِی",
+    "ipa": "ferari",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফৌজ",
+    "pa_clean": "فوج",
+    "pa_vocalized": "فَوج",
+    "ipa": "foudʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফৌজদারি",
+    "pa_clean": "فوجداری",
+    "pa_vocalized": "فَوجدارِی",
+    "ipa": "foudʒdari",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফরিয়াদ",
+    "pa_clean": "فریاد",
+    "pa_vocalized": "فَریاد",
+    "ipa": "forijad",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফরিয়াদি",
+    "pa_clean": "فریادی",
+    "pa_vocalized": "فَریادِی",
+    "ipa": "forijadi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফর্দ",
+    "pa_clean": "فرد",
+    "pa_vocalized": "فَرد",
+    "ipa": "fɔrdo",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফরমান",
+    "pa_clean": "فرمان",
+    "pa_vocalized": "فَرمان",
+    "ipa": "fɔrman",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফাতিহা",
+    "pa_clean": "فاتحہ",
+    "pa_vocalized": "فاتِحَہ",
+    "ipa": "fatiha",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফাতেহা",
+    "pa_clean": "فاتحہ",
+    "pa_vocalized": "فاتِحَہ",
+    "ipa": "fateha",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফানুস",
+    "pa_clean": "فانوس",
+    "pa_vocalized": "فانُوس",
+    "ipa": "fanuʃ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ফুরসত",
+    "pa_clean": "فرصت",
+    "pa_vocalized": "فُرصَت",
+    "ipa": "furʃot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাফ",
+    "pa_clean": "معاف",
+    "pa_vocalized": "مُعاف",
+    "ipa": "maf",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুফতি",
+    "pa_clean": "مفتی",
+    "pa_vocalized": "مُفتِی",
+    "ipa": "mufti",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুনাফা",
+    "pa_clean": "منافع",
+    "pa_vocalized": "مَنافِع",
+    "ipa": "munafa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুনাফিক",
+    "pa_clean": "منافق",
+    "pa_vocalized": "مُنافِق",
+    "ipa": "munafik",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুনাফেক",
+    "pa_clean": "منافق",
+    "pa_vocalized": "مُنافِق",
+    "ipa": "munafek",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মারেফত",
+    "pa_clean": "معرفت",
+    "pa_vocalized": "مَعرِفَت",
+    "ipa": "marefot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাগফিরাত",
+    "pa_clean": "مغفرت",
+    "pa_vocalized": "مَغفِرَت",
+    "ipa": "magfirat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দপ্তর",
+    "pa_clean": "دفتر",
+    "pa_vocalized": "دَفتَر",
+    "ipa": "dɔptor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দফতর",
+    "pa_clean": "دفتر",
+    "pa_vocalized": "دَفتَر",
+    "ipa": "dɔftor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দফা",
+    "pa_clean": "دفعہ",
+    "pa_vocalized": "دَفعَہ",
+    "ipa": "dɔfa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দফন",
+    "pa_clean": "دفن",
+    "pa_vocalized": "دَفن",
+    "ipa": "dɔfon",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দফ",
+    "pa_clean": "دف",
+    "pa_vocalized": "دَفّ",
+    "ipa": "dɔf",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তরফ",
+    "pa_clean": "طرف",
+    "pa_vocalized": "طَرَف",
+    "ipa": "tɔrof",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তুফান",
+    "pa_clean": "طوفان",
+    "pa_vocalized": "طُوفان",
+    "ipa": "tufan",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বরফ",
+    "pa_clean": "برف",
+    "pa_vocalized": "بَرف",
+    "ipa": "bɔrof",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হরুফ",
+    "pa_clean": "حروف",
+    "pa_vocalized": "حُرُوف",
+    "ipa": "horuf",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হরফ",
+    "pa_clean": "حرف",
+    "pa_vocalized": "حَرف",
+    "ipa": "hɔrof",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শরিফ",
+    "pa_clean": "شریف",
+    "pa_vocalized": "شَرِیف",
+    "ipa": "ʃorif",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আশরাফ",
+    "pa_clean": "اشراف",
+    "pa_vocalized": "اَشراف",
+    "ipa": "aʃraf",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইফতার",
+    "pa_clean": "افطار",
+    "pa_vocalized": "اِفطار",
+    "ipa": "iftar",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কাফন",
+    "pa_clean": "کفن",
+    "pa_vocalized": "کَفَن",
+    "ipa": "kafon",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "কাফেলা",
+    "pa_clean": "قافلہ",
+    "pa_vocalized": "قافِلَہ",
+    "ipa": "kafela",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সফদর",
+    "pa_clean": "صفدر",
+    "pa_vocalized": "صَفدَر",
+    "ipa": "sɔfdor",
+    "origin": "persian",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মেহফিল",
+    "pa_clean": "محفل",
+    "pa_vocalized": "مَحفِل",
+    "ipa": "mehfil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাওফিক",
+    "pa_clean": "توفیق",
+    "pa_vocalized": "تَوفِیق",
+    "ipa": "taofik",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তৌফিক",
+    "pa_clean": "توفیق",
+    "pa_vocalized": "تَوفِیق",
+    "ipa": "toufik",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নফল",
+    "pa_clean": "نفل",
+    "pa_vocalized": "نَفل",
+    "ipa": "nɔfol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শায়খ",
+    "pa_clean": "شیخ",
+    "pa_vocalized": "شَیخ",
+    "ipa": "ʃajkʰ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খলিফাহ",
+    "pa_clean": "خلیفہ",
+    "pa_vocalized": "خَلِیفَہ",
+    "ipa": "kʰolifa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তবিয়ত",
+    "pa_clean": "طبیعت",
+    "pa_vocalized": "طَبِیعَت",
+    "ipa": "tobijot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তবলা",
+    "pa_clean": "طبلہ",
+    "pa_vocalized": "طَبلَہ",
+    "ipa": "tɔbla",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাওয়াফ",
+    "pa_clean": "طواف",
+    "pa_vocalized": "طَواف",
+    "ipa": "tawaf",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাহারাত",
+    "pa_clean": "طہارت",
+    "pa_vocalized": "طَہارَت",
+    "ipa": "taharat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শর্ত",
+    "pa_clean": "شرط",
+    "pa_vocalized": "شَرط",
+    "ipa": "ʃɔrto",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শয়তান",
+    "pa_clean": "شیطان",
+    "pa_vocalized": "شَیطان",
+    "ipa": "ʃɔjtan",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আতর",
+    "pa_clean": "عطر",
+    "pa_vocalized": "عِطر",
+    "ipa": "ator",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইত্তেলা",
+    "pa_clean": "اطلاع",
+    "pa_vocalized": "اِطّلاع",
+    "ipa": "ittela",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইহতিয়াত",
+    "pa_clean": "احتیاط",
+    "pa_vocalized": "اِحتِیاط",
+    "ipa": "ihtijat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তওবা",
+    "pa_clean": "توبہ",
+    "pa_vocalized": "تَوبَہ",
+    "ipa": "tɔoba",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাওবা",
+    "pa_clean": "توبہ",
+    "pa_vocalized": "تَوبَہ",
+    "ipa": "taoba",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তহবিল",
+    "pa_clean": "تحویل",
+    "pa_vocalized": "تَحوِیل",
+    "ipa": "tohbil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তদবির",
+    "pa_clean": "تدبیر",
+    "pa_vocalized": "تَدبِیر",
+    "ipa": "todbir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তল্লাশি",
+    "pa_clean": "تلاشی",
+    "pa_vocalized": "تَلاشِی",
+    "ipa": "tɔllaʃi",
+    "origin": "turkic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তামাশা",
+    "pa_clean": "تماشہ",
+    "pa_vocalized": "تَماشَہ",
+    "ipa": "tamaʃa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাবলিগ",
+    "pa_clean": "تبلیغ",
+    "pa_vocalized": "تَبلِیغ",
+    "ipa": "tablig",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাকবির",
+    "pa_clean": "تکبیر",
+    "pa_vocalized": "تَکبِیر",
+    "ipa": "takbir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তালা",
+    "pa_clean": "تالا",
+    "pa_vocalized": "تالا",
+    "ipa": "tala",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 20
+  },
+  {
+    "bn_word": "তার",
+    "pa_clean": "تار",
+    "pa_vocalized": "تار",
+    "ipa": "tar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "তালিম",
+    "pa_clean": "تعلیم",
+    "pa_vocalized": "تَعلِیم",
+    "ipa": "talim",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তেলাওয়াত",
+    "pa_clean": "تلاوت",
+    "pa_vocalized": "تِلاوَت",
+    "ipa": "telawat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তিলাওয়াত",
+    "pa_clean": "تلاوت",
+    "pa_vocalized": "تِلاوَت",
+    "ipa": "tilawat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাওহিদ",
+    "pa_clean": "توحید",
+    "pa_vocalized": "تَوحِید",
+    "ipa": "taohid",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তৌহিদ",
+    "pa_clean": "توحید",
+    "pa_vocalized": "تَوحِید",
+    "ipa": "touhid",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তাহাজ্জুদ",
+    "pa_clean": "تہجد",
+    "pa_vocalized": "تَہَجُّد",
+    "ipa": "tahaddʒud",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তারাবিহ",
+    "pa_clean": "تراویح",
+    "pa_vocalized": "تَراوِیح",
+    "ipa": "tarabih",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "তারাবি",
+    "pa_clean": "تراویح",
+    "pa_vocalized": "تَراوِیح",
+    "ipa": "tarabi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আদালত",
+    "pa_clean": "عدالت",
+    "pa_vocalized": "عَدالَت",
+    "ipa": "adalot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দাওয়াত",
+    "pa_clean": "دعوت",
+    "pa_vocalized": "دَعوَت",
+    "ipa": "dawat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দৌলত",
+    "pa_clean": "دولت",
+    "pa_vocalized": "دَولَت",
+    "ipa": "doulot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দোয়াত",
+    "pa_clean": "دوات",
+    "pa_vocalized": "دَوات",
+    "ipa": "dowat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রহমত",
+    "pa_clean": "رحمت",
+    "pa_vocalized": "رَحمَت",
+    "ipa": "rɔhmot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বরকত",
+    "pa_clean": "برکت",
+    "pa_vocalized": "بَرکَت",
+    "ipa": "bɔrkot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নিয়ামত",
+    "pa_clean": "نعمت",
+    "pa_vocalized": "نِعمَت",
+    "ipa": "nijamot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নেয়ামত",
+    "pa_clean": "نعمت",
+    "pa_vocalized": "نِعمَت",
+    "ipa": "nejamot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মহব্বত",
+    "pa_clean": "محبت",
+    "pa_vocalized": "مَحَبَّت",
+    "ipa": "mohɔbbot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মিল্লাত",
+    "pa_clean": "ملت",
+    "pa_vocalized": "مِلَّت",
+    "ipa": "millat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "উম্মত",
+    "pa_clean": "امت",
+    "pa_vocalized": "اُمَّت",
+    "ipa": "ummot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "উম্মাহ",
+    "pa_clean": "امت",
+    "pa_vocalized": "اُمَّت",
+    "ipa": "ummah",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইবাদত",
+    "pa_clean": "عبادت",
+    "pa_vocalized": "عِبادَت",
+    "ipa": "ibadot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "এবাদত",
+    "pa_clean": "عبادت",
+    "pa_vocalized": "عِبادَت",
+    "ipa": "ebadot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শরিয়ত",
+    "pa_clean": "شریعت",
+    "pa_vocalized": "شَرِیعَت",
+    "ipa": "ʃorijot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শরবত",
+    "pa_clean": "شربت",
+    "pa_vocalized": "شَربَت",
+    "ipa": "ʃɔrbot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বেহেশত",
+    "pa_clean": "بہشت",
+    "pa_vocalized": "بِہِشت",
+    "ipa": "beheʃto",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাতিল",
+    "pa_clean": "باطل",
+    "pa_vocalized": "باطِل",
+    "ipa": "batil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বয়াত",
+    "pa_clean": "بیعت",
+    "pa_vocalized": "بَیعَت",
+    "ipa": "bɔjat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বায়াত",
+    "pa_clean": "بیعت",
+    "pa_vocalized": "بَیعَت",
+    "ipa": "bajat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হিম্মত",
+    "pa_clean": "ہمت",
+    "pa_vocalized": "ہِمَّت",
+    "ipa": "himmot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হায়াত",
+    "pa_clean": "حیات",
+    "pa_vocalized": "حَیات",
+    "ipa": "hajat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মউত",
+    "pa_clean": "موت",
+    "pa_vocalized": "مَوت",
+    "ipa": "mout",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সিয়াসত",
+    "pa_clean": "سیاست",
+    "pa_vocalized": "سِیاسَت",
+    "ipa": "sijasot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সিয়াসাত",
+    "pa_clean": "سیاست",
+    "pa_vocalized": "سِیاسَت",
+    "ipa": "sijasat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রিয়াসত",
+    "pa_clean": "ریاست",
+    "pa_vocalized": "رِیاسَت",
+    "ipa": "rijasot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আমানত",
+    "pa_clean": "امانت",
+    "pa_vocalized": "اَمانَت",
+    "ipa": "amanot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "খেয়ানত",
+    "pa_clean": "خیانت",
+    "pa_vocalized": "خِیانَت",
+    "ipa": "kʰejanot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শহাদাত",
+    "pa_clean": "شہادت",
+    "pa_vocalized": "شَہادَت",
+    "ipa": "ʃahadat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শাহাদাত",
+    "pa_clean": "شہادت",
+    "pa_vocalized": "شَہادَت",
+    "ipa": "ʃahadat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নবুয়ত",
+    "pa_clean": "نبوت",
+    "pa_vocalized": "نُبُوَّت",
+    "ipa": "nobujot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রিসালাত",
+    "pa_clean": "رسالت",
+    "pa_vocalized": "رِسالَت",
+    "ipa": "risalat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হেকমত",
+    "pa_clean": "حکمت",
+    "pa_vocalized": "حِکمَت",
+    "ipa": "hekmot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দুরস্ত",
+    "pa_clean": "درست",
+    "pa_vocalized": "دُرُست",
+    "ipa": "durosto",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নাস্তা",
+    "pa_clean": "ناشتہ",
+    "pa_vocalized": "ناشتَہ",
+    "ipa": "nasta",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মেহনত",
+    "pa_clean": "محنت",
+    "pa_vocalized": "مِحنَت",
+    "ipa": "mehnot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হালাল",
+    "pa_clean": "حلال",
+    "pa_vocalized": "حَلال",
+    "ipa": "halal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হারাম",
+    "pa_clean": "حرام",
+    "pa_vocalized": "حَرام",
+    "ipa": "haram",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হামলা",
+    "pa_clean": "حملہ",
+    "pa_vocalized": "حَملَہ",
+    "ipa": "hamla",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হালুয়া",
+    "pa_clean": "حلوہ",
+    "pa_vocalized": "حَلوَہ",
+    "ipa": "haluwa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হায়া",
+    "pa_clean": "حیا",
+    "pa_vocalized": "حَیا",
+    "ipa": "haja",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাল",
+    "pa_clean": "حال",
+    "pa_vocalized": "حال",
+    "ipa": "hal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "হাওলা",
+    "pa_clean": "حوالہ",
+    "pa_vocalized": "حَوالَہ",
+    "ipa": "haola",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাওলাত",
+    "pa_clean": "حوالات",
+    "pa_vocalized": "حَوالات",
+    "ipa": "haolat",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হিজব",
+    "pa_clean": "حزب",
+    "pa_vocalized": "حِزب",
+    "ipa": "hidʒbo",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হামদ",
+    "pa_clean": "حمد",
+    "pa_vocalized": "حَمد",
+    "ipa": "hamdo",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হুর",
+    "pa_clean": "حور",
+    "pa_vocalized": "حُور",
+    "ipa": "hur",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাসদ",
+    "pa_clean": "حسد",
+    "pa_vocalized": "حَسَد",
+    "ipa": "hasod",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হাওয়া",
+    "pa_clean": "ہوا",
+    "pa_vocalized": "ہَوا",
+    "ipa": "hawa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হামেশা",
+    "pa_clean": "ہمیشہ",
+    "pa_vocalized": "ہَمیشَہ",
+    "ipa": "hameʃa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হুঁশ",
+    "pa_clean": "ہوش",
+    "pa_vocalized": "ہوش",
+    "ipa": "hũʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হুনর",
+    "pa_clean": "ہنر",
+    "pa_vocalized": "ہُنَر",
+    "ipa": "hunor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "হায়",
+    "pa_clean": "ہائے",
+    "pa_vocalized": "ہائے",
+    "ipa": "haj",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": false,
+    "priority": 25
+  },
+  {
+    "bn_word": "শহর",
+    "pa_clean": "شہر",
+    "pa_vocalized": "شَہَر",
+    "ipa": "ʃɔhor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শহিদ",
+    "pa_clean": "شہید",
+    "pa_vocalized": "شَہِید",
+    "ipa": "ʃohid",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "শাহজাদা",
+    "pa_clean": "شہزادہ",
+    "pa_vocalized": "شَہزادَہ",
+    "ipa": "ʃahdʒada",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শাহজাদি",
+    "pa_clean": "شہزادی",
+    "pa_vocalized": "شَہزادِی",
+    "ipa": "ʃahdʒadi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাদশা",
+    "pa_clean": "بادشاہ",
+    "pa_vocalized": "بادشاہ",
+    "ipa": "badʃa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাদশাহ",
+    "pa_clean": "بادشاہ",
+    "pa_vocalized": "بادشاہ",
+    "ipa": "badʃah",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মেহমান",
+    "pa_clean": "مہمان",
+    "pa_vocalized": "مِہمان",
+    "ipa": "mehman",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মেহেরবান",
+    "pa_clean": "مہربان",
+    "pa_vocalized": "مِہربان",
+    "ipa": "meherban",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মেহেরবানি",
+    "pa_clean": "مہربانی",
+    "pa_vocalized": "مِہربانِی",
+    "ipa": "meherbani",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মেহেদি",
+    "pa_clean": "مہندی",
+    "pa_vocalized": "مِہندِی",
+    "ipa": "mehedi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মহল",
+    "pa_clean": "محل",
+    "pa_vocalized": "مَحَلّ",
+    "ipa": "mɔhol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মহল্লা",
+    "pa_clean": "محلہ",
+    "pa_vocalized": "مَحَلَّہ",
+    "ipa": "mɔholla",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মহকুমা",
+    "pa_clean": "محکمہ",
+    "pa_vocalized": "مَحکَمَہ",
+    "ipa": "mɔhokuma",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মহররম",
+    "pa_clean": "محرم",
+    "pa_vocalized": "مُحَرَّم",
+    "ipa": "mɔhorrom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মোহর",
+    "pa_clean": "مہر",
+    "pa_vocalized": "مُہر",
+    "ipa": "mohor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রহম",
+    "pa_clean": "رحم",
+    "pa_vocalized": "رَحم",
+    "ipa": "rɔhom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রহমান",
+    "pa_clean": "رحمن",
+    "pa_vocalized": "رَحمٰن",
+    "ipa": "rɔhman",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রহিম",
+    "pa_clean": "رحیم",
+    "pa_vocalized": "رَحِیم",
+    "ipa": "rohim",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রুহ",
+    "pa_clean": "روح",
+    "pa_vocalized": "رُوح",
+    "ipa": "ruh",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রুহানি",
+    "pa_clean": "روحانی",
+    "pa_vocalized": "رُوحانِی",
+    "ipa": "ruhani",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাহাল",
+    "pa_clean": "بحال",
+    "pa_vocalized": "بَحال",
+    "ipa": "bahal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বহাল",
+    "pa_clean": "بحال",
+    "pa_vocalized": "بَحال",
+    "ipa": "bɔhal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "চেহারা",
+    "pa_clean": "چہرہ",
+    "pa_vocalized": "چِہرَہ",
+    "ipa": "tʃehara",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মশহুর",
+    "pa_clean": "مشہور",
+    "pa_vocalized": "مَشہُور",
+    "ipa": "mɔʃhur",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাহফিল",
+    "pa_clean": "محفل",
+    "pa_vocalized": "مَحفِل",
+    "ipa": "mahfil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মারহাবা",
+    "pa_clean": "مرحبا",
+    "pa_vocalized": "مَرحَبا",
+    "ipa": "marhaba",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": false,
+    "priority": 30
+  },
+  {
+    "bn_word": "সাহরি",
+    "pa_clean": "سحری",
+    "pa_vocalized": "سَحرِی",
+    "ipa": "sahri",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "সেহরি",
+    "pa_clean": "سحری",
+    "pa_vocalized": "سَحرِی",
+    "ipa": "sehri",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওয়াহিদ",
+    "pa_clean": "واحد",
+    "pa_vocalized": "واحِد",
+    "ipa": "wahid",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওহি",
+    "pa_clean": "وحی",
+    "pa_vocalized": "وَحی",
+    "ipa": "ohi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইহসান",
+    "pa_clean": "احسان",
+    "pa_vocalized": "اِحسان",
+    "ipa": "ihsan",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ঈদ",
+    "pa_clean": "عید",
+    "pa_vocalized": "عِید",
+    "ipa": "id",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "ঈদগাহ",
+    "pa_clean": "عیدگاہ",
+    "pa_vocalized": "عِیدگاہ",
+    "ipa": "idgah",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইলম",
+    "pa_clean": "علم",
+    "pa_vocalized": "عِلم",
+    "ipa": "ilom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "এলেম",
+    "pa_clean": "علم",
+    "pa_vocalized": "عِلم",
+    "ipa": "elem",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আলেম",
+    "pa_clean": "عالم",
+    "pa_vocalized": "عالِم",
+    "ipa": "alem",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আলম",
+    "pa_clean": "عالم",
+    "pa_vocalized": "عالَم",
+    "ipa": "alom",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আমল",
+    "pa_clean": "عمل",
+    "pa_vocalized": "عَمَل",
+    "ipa": "amol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওমর",
+    "pa_clean": "عمر",
+    "pa_vocalized": "عُمر",
+    "ipa": "omor",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওমরাহ",
+    "pa_clean": "عمرہ",
+    "pa_vocalized": "عُمرَہ",
+    "ipa": "omrah",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইমারত",
+    "pa_clean": "عمارت",
+    "pa_vocalized": "عِمارَت",
+    "ipa": "imarot",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "এশা",
+    "pa_clean": "عشاء",
+    "pa_vocalized": "عِشاء",
+    "ipa": "eʃa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইশা",
+    "pa_clean": "عشاء",
+    "pa_vocalized": "عِشاء",
+    "ipa": "iʃa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইশারা",
+    "pa_clean": "اشارہ",
+    "pa_vocalized": "اِشارَہ",
+    "ipa": "iʃara",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মালুম",
+    "pa_clean": "معلوم",
+    "pa_vocalized": "مَعلُوم",
+    "ipa": "malum",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মামলা",
+    "pa_clean": "معاملہ",
+    "pa_vocalized": "مُعامَلَہ",
+    "ipa": "mamla",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মানে",
+    "pa_clean": "معنی",
+    "pa_vocalized": "مَعنی",
+    "ipa": "mane",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "মৌলভি",
+    "pa_clean": "مولوی",
+    "pa_vocalized": "مَولَوِی",
+    "ipa": "moulobʰi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মৌলানা",
+    "pa_clean": "مولانا",
+    "pa_vocalized": "مَولانا",
+    "ipa": "moulana",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাওলানা",
+    "pa_clean": "مولانا",
+    "pa_vocalized": "مَولانا",
+    "ipa": "maolana",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মোল্লা",
+    "pa_clean": "ملا",
+    "pa_vocalized": "مُلّا",
+    "ipa": "molla",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুন্সি",
+    "pa_clean": "منشی",
+    "pa_vocalized": "مُنشِی",
+    "ipa": "munʃi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুনশি",
+    "pa_clean": "منشی",
+    "pa_vocalized": "مُنشِی",
+    "ipa": "munʃi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দোয়া",
+    "pa_clean": "دعا",
+    "pa_vocalized": "دُعا",
+    "ipa": "dowa",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওয়াদা",
+    "pa_clean": "وعدہ",
+    "pa_vocalized": "وَعدَہ",
+    "ipa": "wada",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ওয়াজ",
+    "pa_clean": "وعظ",
+    "pa_vocalized": "وَعظ",
+    "ipa": "wadʒ",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আইন",
+    "pa_clean": "آئین",
+    "pa_vocalized": "آئِین",
+    "ipa": "ain",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 35
+  },
+  {
+    "bn_word": "আয়না",
+    "pa_clean": "آئینہ",
+    "pa_vocalized": "آئِینَہ",
+    "ipa": "ajna",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আদব",
+    "pa_clean": "ادب",
+    "pa_vocalized": "اَدَب",
+    "ipa": "adob",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আমির",
+    "pa_clean": "امیر",
+    "pa_vocalized": "اَمِیر",
+    "ipa": "amir",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইমাম",
+    "pa_clean": "امام",
+    "pa_vocalized": "اِمام",
+    "ipa": "imam",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইমান",
+    "pa_clean": "ایمان",
+    "pa_vocalized": "اِیمان",
+    "ipa": "iman",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইনাম",
+    "pa_clean": "انعام",
+    "pa_vocalized": "اِنعام",
+    "ipa": "inam",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ইয়ার",
+    "pa_clean": "یار",
+    "pa_vocalized": "یار",
+    "ipa": "ijar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "উম্মিদ",
+    "pa_clean": "امید",
+    "pa_vocalized": "اُمِّید",
+    "ipa": "ummid",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আন্দেশা",
+    "pa_clean": "اندیشہ",
+    "pa_vocalized": "اَندیشَہ",
+    "ipa": "andeʃa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আনার",
+    "pa_clean": "انار",
+    "pa_vocalized": "اَنار",
+    "ipa": "anar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আচার",
+    "pa_clean": "اچار",
+    "pa_vocalized": "اَچار",
+    "ipa": "atʃar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আবরু",
+    "pa_clean": "آبرو",
+    "pa_vocalized": "آبرُو",
+    "ipa": "abru",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আখের",
+    "pa_clean": "آخر",
+    "pa_vocalized": "آخِر",
+    "ipa": "akʰer",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আউয়াল",
+    "pa_clean": "اول",
+    "pa_vocalized": "اَوَّل",
+    "ipa": "awal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "আউলিয়া",
+    "pa_clean": "اولیاء",
+    "pa_vocalized": "اَولِیاء",
+    "ipa": "aulija",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "অলি",
+    "pa_clean": "ولی",
+    "pa_vocalized": "وَلِی",
+    "ipa": "oli",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "দুনিয়া",
+    "pa_clean": "دنیا",
+    "pa_vocalized": "دُنیا",
+    "ipa": "dunija",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দিল",
+    "pa_clean": "دل",
+    "pa_vocalized": "دِل",
+    "ipa": "dil",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দম",
+    "pa_clean": "دم",
+    "pa_vocalized": "دَم",
+    "ipa": "dɔm",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "দাম",
+    "pa_clean": "دام",
+    "pa_vocalized": "دام",
+    "ipa": "dam",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দরদ",
+    "pa_clean": "درد",
+    "pa_vocalized": "دَرد",
+    "ipa": "dɔrod",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দরবার",
+    "pa_clean": "دربار",
+    "pa_vocalized": "دَربار",
+    "ipa": "dɔrbar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দরবেশ",
+    "pa_clean": "درویش",
+    "pa_vocalized": "دَرویش",
+    "ipa": "dɔrbeʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দলিল",
+    "pa_clean": "دلیل",
+    "pa_vocalized": "دَلِیل",
+    "ipa": "dolil",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দালাল",
+    "pa_clean": "دلال",
+    "pa_vocalized": "دَلّال",
+    "ipa": "dalal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দালান",
+    "pa_clean": "دالان",
+    "pa_vocalized": "دالان",
+    "ipa": "dalan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দীন",
+    "pa_clean": "دین",
+    "pa_vocalized": "دِین",
+    "ipa": "din",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দুশমন",
+    "pa_clean": "دشمن",
+    "pa_vocalized": "دُشمَن",
+    "ipa": "duʃmon",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দেওয়ান",
+    "pa_clean": "دیوان",
+    "pa_vocalized": "دِیوان",
+    "ipa": "dewan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "দাস্তান",
+    "pa_clean": "داستان",
+    "pa_vocalized": "داستان",
+    "ipa": "dastan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নবাব",
+    "pa_clean": "نواب",
+    "pa_vocalized": "نَواب",
+    "ipa": "nɔbab",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নবি",
+    "pa_clean": "نبی",
+    "pa_vocalized": "نَبِی",
+    "ipa": "nobi",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নালিশ",
+    "pa_clean": "نالش",
+    "pa_vocalized": "نالِش",
+    "ipa": "naliʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নাম",
+    "pa_clean": "نام",
+    "pa_vocalized": "نام",
+    "ipa": "nam",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "নান",
+    "pa_clean": "نان",
+    "pa_vocalized": "نان",
+    "ipa": "nan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "নরম",
+    "pa_clean": "نرم",
+    "pa_vocalized": "نَرم",
+    "ipa": "nɔrom",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "গরম",
+    "pa_clean": "گرم",
+    "pa_vocalized": "گَرم",
+    "ipa": "gɔrom",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "পর্দা",
+    "pa_clean": "پردہ",
+    "pa_vocalized": "پَردَہ",
+    "ipa": "pɔrda",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পেশা",
+    "pa_clean": "پیشہ",
+    "pa_vocalized": "پیشہ",
+    "ipa": "peʃa",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পাজামা",
+    "pa_clean": "پاجامہ",
+    "pa_vocalized": "پاجامَہ",
+    "ipa": "padʒama",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পীর",
+    "pa_clean": "پیر",
+    "pa_vocalized": "پِیر",
+    "ipa": "pir",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "পোলাও",
+    "pa_clean": "پلاؤ",
+    "pa_vocalized": "پُلاؤ",
+    "ipa": "polao",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বিরিয়ানি",
+    "pa_clean": "بریانی",
+    "pa_vocalized": "بِریانِی",
+    "ipa": "birijani",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাদাম",
+    "pa_clean": "بادام",
+    "pa_vocalized": "بادام",
+    "ipa": "badam",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বালিশ",
+    "pa_clean": "بالش",
+    "pa_vocalized": "بالِش",
+    "ipa": "baliʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বারান্দা",
+    "pa_clean": "برآمدہ",
+    "pa_vocalized": "بَرآمَدَہ",
+    "ipa": "baranda",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বদলি",
+    "pa_clean": "بدلی",
+    "pa_vocalized": "بَدلِی",
+    "ipa": "bodli",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বদল",
+    "pa_clean": "بدل",
+    "pa_vocalized": "بَدَل",
+    "ipa": "bɔdol",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বদ",
+    "pa_clean": "بد",
+    "pa_vocalized": "بَد",
+    "ipa": "bɔd",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "বদনাম",
+    "pa_clean": "بدنام",
+    "pa_vocalized": "بَدنام",
+    "ipa": "bɔdnam",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বেশ",
+    "pa_clean": "بیش",
+    "pa_vocalized": "بیش",
+    "ipa": "beʃ",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "বেশি",
+    "pa_clean": "بیشی",
+    "pa_vocalized": "بیشِی",
+    "ipa": "beʃi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "বিবি",
+    "pa_clean": "بی بی",
+    "pa_vocalized": "بِی بِی",
+    "ipa": "bibi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মুরিদ",
+    "pa_clean": "مرید",
+    "pa_vocalized": "مُرِید",
+    "ipa": "murid",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মোরব্বা",
+    "pa_clean": "مربہ",
+    "pa_vocalized": "مُرَبَّہ",
+    "ipa": "morobba",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "ময়দান",
+    "pa_clean": "میدان",
+    "pa_vocalized": "مَیدان",
+    "ipa": "mɔjdan",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাদদ",
+    "pa_clean": "مدد",
+    "pa_vocalized": "مَدَد",
+    "ipa": "mɔdod",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মদদ",
+    "pa_clean": "مدد",
+    "pa_vocalized": "مَدَد",
+    "ipa": "mɔdod",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাশহুর",
+    "pa_clean": "مشہور",
+    "pa_vocalized": "مَشہُور",
+    "ipa": "maʃhur",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "মাল",
+    "pa_clean": "مال",
+    "pa_vocalized": "مال",
+    "ipa": "mal",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "রুমাল",
+    "pa_clean": "رومال",
+    "pa_vocalized": "رُومال",
+    "ipa": "rumal",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "রায়",
+    "pa_clean": "رائے",
+    "pa_vocalized": "رائے",
+    "ipa": "raj",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "লাল",
+    "pa_clean": "لال",
+    "pa_vocalized": "لال",
+    "ipa": "lal",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "লাশ",
+    "pa_clean": "لاش",
+    "pa_vocalized": "لاش",
+    "ipa": "laʃ",
+    "origin": "turkic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শরম",
+    "pa_clean": "شرم",
+    "pa_vocalized": "شَرم",
+    "ipa": "ʃɔrom",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শেরওয়ানি",
+    "pa_clean": "شیروانی",
+    "pa_vocalized": "شِیروانِی",
+    "ipa": "ʃerwani",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শায়েরি",
+    "pa_clean": "شاعری",
+    "pa_vocalized": "شاعِرِی",
+    "ipa": "ʃajeri",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শায়ের",
+    "pa_clean": "شاعر",
+    "pa_vocalized": "شاعِر",
+    "ipa": "ʃajer",
+    "origin": "arabic",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শোর",
+    "pa_clean": "شور",
+    "pa_vocalized": "شور",
+    "ipa": "ʃor",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "শিকার",
+    "pa_clean": "شکار",
+    "pa_vocalized": "شِکار",
+    "ipa": "ʃikar",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "শিকারি",
+    "pa_clean": "شکاری",
+    "pa_vocalized": "شِکارِی",
+    "ipa": "ʃikari",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "চশমা",
+    "pa_clean": "چشمہ",
+    "pa_vocalized": "چَشمَہ",
+    "ipa": "tʃɔʃma",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "চাদর",
+    "pa_clean": "چادر",
+    "pa_vocalized": "چادَر",
+    "ipa": "tʃador",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "চাবি",
+    "pa_clean": "چابی",
+    "pa_vocalized": "چابِی",
+    "ipa": "tʃabi",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "ওয়াহাব",
+    "pa_clean": "وہاب",
+    "pa_vocalized": "وَہّاب",
+    "ipa": "wahab",
+    "origin": "arabic",
+    "category": "proper_noun",
+    "allow_suffix_split": true,
+    "priority": 30
+  },
+  {
+    "bn_word": "বাহ",
+    "pa_clean": "واہ",
+    "pa_vocalized": "واہ",
+    "ipa": "bah",
+    "origin": "persian",
+    "category": "loanword",
+    "allow_suffix_split": false,
+    "priority": 25
+  },
+  {
+    "bn_word": "মানুষ",
+    "pa_clean": "مانش",
+    "pa_vocalized": "مانُش",
+    "ipa": "manuʃ",
+    "origin": "bengali",
+    "category": "core",
+    "allow_suffix_split": true,
+    "priority": 20
+  },
+  {
+    "bn_word": "ভাষা",
+    "pa_clean": "بھاشا",
+    "pa_vocalized": "بھاشا",
+    "ipa": "bʰaʃa",
+    "origin": "bengali",
+    "category": "core",
+    "allow_suffix_split": true,
+    "priority": 20
+  },
+  {
+    "bn_word": "রাজধানী",
+    "pa_clean": "راجدھانی",
+    "pa_vocalized": "راجدھانِی",
+    "ipa": "radʒdʰani",
+    "origin": "bengali",
+    "category": "core",
+    "allow_suffix_split": true,
+    "priority": 20
+  },
+  {
+    "bn_word": "এক",
+    "pa_clean": "ایک",
+    "pa_vocalized": "ایک",
+    "ipa": "æk",
+    "origin": "bengali",
+    "category": "irregular",
+    "allow_suffix_split": true,
+    "priority": 50
+  },
+  {
+    "bn_word": "বিজ্ঞান",
+    "pa_clean": "بگیاں",
+    "pa_vocalized": "بِگّیاں",
+    "ipa": "biggæ̃n",
+    "origin": "bengali",
+    "category": "irregular",
+    "allow_suffix_split": true,
+    "priority": 50
+  },
+  {
+    "bn_word": "ক্ষমা",
+    "pa_clean": "کھما",
+    "pa_vocalized": "کھَما",
+    "ipa": "kʰɔma",
+    "origin": "bengali",
+    "category": "irregular",
+    "allow_suffix_split": true,
+    "priority": 50
+  },
+  {
+    "bn_word": "এখন",
+    "pa_clean": "ایکھون",
+    "pa_vocalized": "اَیکھون",
+    "ipa": "ækʰon",
+    "origin": "bengali",
+    "category": "irregular",
+    "allow_suffix_split": false,
+    "priority": 50
+  },
+  {
+    "bn_word": "কেন",
+    "pa_clean": "کینو",
+    "pa_vocalized": "کَینو",
+    "ipa": "kæno",
+    "origin": "bengali",
+    "category": "irregular",
+    "allow_suffix_split": false,
+    "priority": 50
+  },
+  {
+    "bn_word": "যেন",
+    "pa_clean": "جینو",
+    "pa_vocalized": "جَینو",
+    "ipa": "dʒæno",
+    "origin": "bengali",
+    "category": "irregular",
+    "allow_suffix_split": false,
+    "priority": 50
+  },
+  {
+    "bn_word": "হ্যাঁ",
+    "pa_clean": "ہَیں",
+    "pa_vocalized": "ہَیں",
+    "ipa": "hæ̃",
+    "origin": "bengali",
+    "category": "irregular",
+    "allow_suffix_split": false,
+    "priority": 50
+  },
+  {
+    "bn_word": "লাখ",
+    "pa_clean": "لاکھ",
+    "pa_vocalized": "لاکھ",
+    "ipa": "lakʰ",
+    "origin": "bengali",
+    "category": "core",
+    "allow_suffix_split": true,
+    "priority": 25
+  },
+  {
+    "bn_word": "কোটি",
+    "pa_clean": "کوٹی",
+    "pa_vocalized": "کوٹِی",
+    "ipa": "koʈi",
+    "origin": "bengali",
+    "category": "core",
+    "allow_suffix_split": true,
+    "priority": 25
+  }
+]

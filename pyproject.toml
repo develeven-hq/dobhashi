@@ -1,0 +1,15 @@
+[project]
+name = "dobhashi"
+version = "0.1.0"
+description = "Pronunciation-preserving Bengali-to-Perso-Arabic (Dobhashi) transliteration studio and Wikipedia RTL proxy."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "requests>=2.31.0",
+    "beautifulsoup4>=4.12.0",
+    "uvicorn>=0.32.0",
+    "psycopg[binary]>=3.2.0",
+]
+
+[tool.vercel]
+entrypoint = "web_app:app"

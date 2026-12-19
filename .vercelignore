@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+dobhashi_demo.db
+output_wiki.html
+tests/
+scripts/
+.env
+.env.*
+.git/
+GEMINI.md

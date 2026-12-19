@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "fluid": true,
+  "functions": {
+    "web_app.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{tests/**,scripts/**,output_wiki.html,dobhashi_demo.db,GEMINI.md}"
+    }
+  }
+}
