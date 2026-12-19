@@ -1,10 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "fluid": true,
+  "buildCommand": "cd frontend && npm ci && npm run build",
   "functions": {
     "web_app.py": {
       "maxDuration": 60,
-      "excludeFiles": "{tests/**,scripts/**,output_wiki.html,dobhashi_demo.db,GEMINI.md,.env,.env.local}"
+      "excludeFiles": "{frontend/**,node_modules/**,tests/**,scripts/**,docs/**,output_wiki.html,dobhashi_demo.db,GEMINI.md,.env,.env.local}"
     }
   }
 }

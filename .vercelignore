@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 *.pyc
+frontend/node_modules/
 dobhashi_demo.db
 output_wiki.html
 tests/
@@ -8,4 +9,6 @@ scripts/
 .env
 .env.*
 .git/
+.superpowers/
+docs/superpowers/
 GEMINI.md
