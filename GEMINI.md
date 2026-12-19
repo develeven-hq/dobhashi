@@ -1,16 +1,31 @@
 # dobhashi — Project Memory
 
-- **Architecture:** Pronunciation-preserving Bengali-to-Perso-Arabic (Dobhashi) transliteration engine with curated Arabic/Persian root lexicon (`data/perso_arabic_lexicon.json`, dual-backend SQLite/PostgreSQL `db.py` with SHA-256 seed fingerprinting), variant-folded & affix+root layered pipeline with in-memory snapshot caching (`engine.py`), rule-based Bengali G2P (`g2p.py`), Urdu/Shahmukhi Unicode renderer (`renderer.py`), Wikimedia REST RTL HTML converter (`wiki_demo.py`), FastAPI web preview + live Wikipedia proxy (`web_app.py`, CDN-promoted `public/index.html`), Vercel Python 3.12 deployment config (`pyproject.toml`, `vercel.json`, `.vercelignore`), Wiktionary root importer (`scripts/import_wiktionary.py`), JSON lexicon exporter (`scripts/export_lexicon.py`), and interactive CLI (`demo.py`).
-- **Stack:** Python 3.12+ (`.venv`), `sqlite3`/`unicodedata`/`re` (stdlib), `requests`, `beautifulsoup4`, `fastapi`, `uvicorn`, `psycopg[binary]`, vanilla HTML/CSS/JS frontend (`public/index.html`).
+- **Architecture:** Pronunciation-preserving Bengali-to-Perso-Arabic (Dobhashi) transliteration engine and collaborative review studio:
+  - `g2p.py`: NFC + precomposed nukta normalization (`য়`/`ড়`/`ঢ়`), split-kar merging, variant folding (`VARIANT_FOLD_TABLE`), and rule-based Bengali G2P (`g2p_phonemes`, `bengali_to_ipa`).
+  - `renderer.py`: Urdu/Shahmukhi Unicode renderer producing `clean` and `vocalized` modes (`CONSONANT_MAP`, vowel hiatus hamza carriers, final glide `ے`).
+  - `db.py`: Dual-backend SQLite/PostgreSQL store (10 tables: `lexicon_entries`, `prefix_rules`, `suffix_rules`, `review_queue`, `app_meta`, `deleted_seeds`, `correction_notes`, `note_comments`, `golden_tests`, `workbench_settings`) with SHA-256 seed fingerprinting, tombstones, `lexicon_revision` coherence, and Fernet-encrypted AI API keys.
+  - `engine.py`: 7-layer pipeline (`DobhashiEngine`) with in-memory snapshot caching, `batch_mode()`, and `preview_with_candidate()`.
+  - `auth.py`: Cloudflare Access RS256 JWT gate, optional `DOBHASHI_ADMIN_TOKEN`, and local dev auth fallback.
+  - `ai_nim.py`: SSRF-hardened NVIDIA NIM / OpenAI-compatible client with `<think>`-safe JSON parsing, few-shot selection, and secret scrubbing.
+  - `wiki_demo.py`: Wikimedia REST RTL HTML converter with Flag Mode + Bengali Gloss overlay and oversized `<w>` unwrap fallback.
+  - `web_app.py`: FastAPI API, Wikipedia proxy, and auth-gated SPA serving from `web_dist/` (no `public/` Edge CDN bypass).
+  - `frontend/`: React + TypeScript + Vite SPA (7 tabs: Translator, Notes, Lexicon & Rules, Scanner, Golden Tests, Wikipedia, Settings) building to `web_dist/`.
+  - `data/`: Seed JSON files (`perso_arabic_lexicon.json`, `affix_rules.json`).
+  - `scripts/`: `sync_readme.py` (living README generator/checker), `verify.sh`, `export_lexicon.py`, `import_wiktionary.py`.
+  - `demo.py`: Interactive CLI and built-in regression test suite (`--test`).
+- **Stack:** Python 3.12+ (`.venv`), FastAPI, Uvicorn, Requests, BeautifulSoup4, `psycopg[binary]`, `PyJWT[crypto]`, React + TypeScript + Vite (`frontend/`).
 - **Verification Commands:**
-  - `verify-fast`: `./scripts/verify.sh verify-fast` (compile check + unit/HTTP integration tests)
-  - `verify-full`: `./scripts/verify.sh verify-full` (`verify-fast` + CLI suite)
+  - `verify-fast`: `./scripts/verify.sh verify-fast` (Python byte-compile + `scripts/sync_readme.py --check` + `tsc --noEmit` + `vite build` + unit/HTTP integration tests)
+  - `verify-full`: `./scripts/verify.sh verify-full` (`verify-fast` + `demo.py --test`)
 - **Dev & Run Commands:**
-  - Setup: `uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt`
-  - Run web preview server: `.venv/bin/uvicorn web_app:app --reload` (`http://127.0.0.1:8000`)
+  - Python setup: `uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt`
+  - Frontend setup & build: `(cd frontend && npm ci && npm run build)`
+  - Run web workbench: `.venv/bin/uvicorn web_app:app --reload` (`http://127.0.0.1:8000`)
   - Run interactive CLI: `.venv/bin/python demo.py`
-  - Run test suite mode: `.venv/bin/python demo.py --test`
-  - Run static Wikipedia demo: `.venv/bin/python wiki_demo.py --title ঢাকা --output output_wiki.html`
+  - Sync living README tables: `.venv/bin/python scripts/sync_readme.py --write`
+  - Static Wikipedia demo: `.venv/bin/python wiki_demo.py --title ঢাকা --output output_wiki.html`
   - Export custom overrides: `.venv/bin/python scripts/export_lexicon.py --only-custom --output custom_overrides.json`
-- **Environment Variables:** `DOBHASHI_DB_PATH` (SQLite path override), `DATABASE_URL` / `DATABASE_URL_POOLED` / `POSTGRES_URL` (Neon Postgres on Vercel), `DOBHASHI_ADMIN_TOKEN` (protects mutating endpoints via `X-Admin-Token`), `DOBHASHI_READ_ONLY` (`1` disables writes & queue logging), `DOBHASHI_WIKI_USER_AGENT` (Wikimedia API User-Agent header).
-- **Obsidian Pointers:** `~/antigravity-brain/projects/dobhashi/{Hub.md,state.md}`, `~/antigravity-brain/Infra_Map.md`.
+- **Environment Variables:** `DOBHASHI_DB_PATH`, `DATABASE_URL` / `DATABASE_URL_POOLED` / `POSTGRES_URL`, `CF_ACCESS_AUD`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_ALLOWED_EMAILS`, `DOBHASHI_PUBLIC_ORIGIN`, `DOBHASHI_SETTINGS_SECRET`, `NVIDIA_NIM_API_KEY`, `DOBHASHI_DEV_USER`, `DOBHASHI_ADMIN_TOKEN`, `DOBHASHI_READ_ONLY`, `DOBHASHI_WIKI_USER_AGENT`.
+- **Shared In-Repo Memory:** `docs/memory/{Hub.md,state.md,decisions.md,gotchas.md}` (Git-synced, secret-free).
+- **Living Documentation & Maintenance Rule:** Whenever transliteration rules, G2P, renderer, affixes, or lexicon seeds change, run `.venv/bin/python scripts/sync_readme.py --write` and update `README.md` prose + Transliteration Changelog before committing. Never commit secrets, personal emails, API keys, DB URLs, or private local filesystem paths.
+- **Teammate Onboarding:** See `teammate_prompt.md`.

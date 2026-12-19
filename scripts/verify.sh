@@ -22,6 +22,8 @@ run_fast() {
     "${ROOT_DIR}/web_app.py" \
     "${ROOT_DIR}/demo.py" \
     "${ROOT_DIR}"/scripts/*.py
+  echo "[verify-fast] Checking living README sync..."
+  "${PYTHON}" "${ROOT_DIR}/scripts/sync_readme.py" --check
   echo "[verify-fast] Type-checking and building frontend..."
   (cd "${ROOT_DIR}/frontend" && npx tsc --noEmit && npm run build)
   echo "[verify-fast] Running unit & integration tests..."

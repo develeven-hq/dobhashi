@@ -2016,5 +2016,33 @@ class TestWorkbenchAPI(unittest.TestCase):
             self.assertIn(traversal.status_code, (400, 404))
 
 
+class TestReadmeSync(unittest.TestCase):
+    def test_sync_readme_check_passes_on_fresh_readme_and_fails_on_drift(self) -> None:
+        from scripts import sync_readme
+
+        readme_path = Path(__file__).resolve().parent.parent / "README.md"
+        self.assertTrue(readme_path.exists(), "README.md must exist at repository root")
+        self.assertTrue(sync_readme.check_readme(readme_path))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            temp_readme = Path(tmpdir) / "README.md"
+            original = readme_path.read_text(encoding="utf-8")
+            drifted = original.replace(
+                "<!-- AUTO_LEXICON_STATS:START -->\n",
+                "<!-- AUTO_LEXICON_STATS:START -->\nDRIFTED LINE\n",
+                1,
+            )
+            self.assertNotEqual(original, drifted, "Marker AUTO_LEXICON_STATS must exist")
+            temp_readme.write_text(drifted, encoding="utf-8")
+            self.assertFalse(sync_readme.check_readme(temp_readme))
+
+            # sync_readme rewrites stale blocks back to canonical output
+            changed = sync_readme.sync_readme(temp_readme)
+            self.assertTrue(changed)
+            self.assertTrue(sync_readme.check_readme(temp_readme))
+            # Running sync_readme again is idempotent
+            self.assertFalse(sync_readme.sync_readme(temp_readme))
+
+
 if __name__ == "__main__":
     unittest.main()
