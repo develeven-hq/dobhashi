@@ -44,7 +44,6 @@ MAX_WIKI_RESPONSE_BYTES = 4_200_000  # Keep margin below Vercel's 4.5 MB body ca
 MAX_WIKI_TITLE_LEN = 250
 MAX_SCANNER_TEXT_LEN = 100_000
 
-ACTIVE_NOTE_STATUSES = frozenset({"open", "ai_ready", "needs_discussion"})
 VALID_NOTE_STATUSES = frozenset({"open", "ai_ready", "needs_discussion", "resolved", "dismissed"})
 VALID_AI_TRIGGER_MODES = frozenset({"auto", "manual"})
 _BENGALI_SENTENCE_SPLIT_RE = re.compile(r"[।\n!?]+")
@@ -90,6 +89,18 @@ def _host_without_port(raw_host: str | None) -> str:
         end = text.find("]")
         return text[1:end] if end > 1 else text
     return text.split(":", 1)[0]
+
+
+def _normalize_url_for_compare(raw: str) -> str:
+    parsed = urlsplit((raw or "").strip())
+    scheme = parsed.scheme.lower()
+    host = (parsed.hostname or "").lower()
+    port = parsed.port
+    default_port = 443 if scheme == "https" else (80 if scheme == "http" else None)
+    host_part = f"[{host}]" if ":" in host else host
+    netloc = f"{host_part}:{port}" if port is not None and port != default_port else host_part
+    path = parsed.path.rstrip("/")
+    return f"{scheme}://{netloc}{path}"
 
 
 def _extract_context_snippet(text: str, needle: str, max_len: int = 240) -> str:
@@ -475,6 +486,9 @@ def create_app(
             "workbench, AI-assisted lexicon curation, and Wikipedia RTL proxy."
         ),
         lifespan=lifespan,
+        docs_url=None if auth_config.cf_access_enabled else "/docs",
+        redoc_url=None if auth_config.cf_access_enabled else "/redoc",
+        openapi_url=None if auth_config.cf_access_enabled else "/openapi.json",
     )
 
     # ------------------------------------------------------------------
@@ -608,26 +622,14 @@ def create_app(
         limit: int = Query(default=200, ge=1, le=500),
     ) -> dict[str, object]:
         db = get_db()
-        normalized_status = (status or "").strip().lower()
-        if normalized_status == "active":
-            raw_notes = db.list_notes(
-                status=None,
-                error_type=error_type,
-                flagged_by=flagged_by,
-                source_page=source_page,
-                query=q,
-                limit=1000,
-            )
-            notes = [n for n in raw_notes if n.status in ACTIVE_NOTE_STATUSES][:limit]
-        else:
-            notes = db.list_notes(
-                status=status,
-                error_type=error_type,
-                flagged_by=flagged_by,
-                source_page=source_page,
-                query=q,
-                limit=limit,
-            )
+        notes = db.list_notes(
+            status=status,
+            error_type=error_type,
+            flagged_by=flagged_by,
+            source_page=source_page,
+            query=q,
+            limit=limit,
+        )
         counts = db.count_notes_by_status(source_page=source_page)
         return {
             "items": [asdict(n) for n in notes],
@@ -1285,6 +1287,13 @@ def create_app(
         db = get_db()
         updates = payload.model_dump(exclude_none=True)
 
+        if "ai_api_key" in updates:
+            raw_key = str(updates["ai_api_key"]).strip()
+            if raw_key == "" and not updates.get("clear_api_key"):
+                del updates["ai_api_key"]
+            elif raw_key != "":
+                updates["ai_api_key"] = raw_key
+
         if "ai_trigger_mode" in updates:
             mode_val = str(updates["ai_trigger_mode"]).strip().lower()
             if mode_val not in VALID_AI_TRIGGER_MODES:
@@ -1296,12 +1305,34 @@ def create_app(
 
         if "ai_base_url" in updates:
             try:
-                updates["ai_base_url"] = ai_nim.validate_ai_base_url(
+                validated_url = ai_nim.validate_ai_base_url(
                     str(updates["ai_base_url"]),
                     allow_localhost=allow_localhost_ai,
                 )
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+            current = db.get_workbench_settings(include_secret=False)
+            current_url = str(current.get("ai_base_url") or "")
+            url_changed = (
+                _normalize_url_for_compare(validated_url)
+                != _normalize_url_for_compare(current_url)
+            )
+            has_new_key = bool(str(updates.get("ai_api_key") or "").strip())
+            if (
+                url_changed
+                and current.get("api_key_source") == "db"
+                and not has_new_key
+                and not updates.get("clear_api_key")
+            ):
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "Changing ai_base_url while a DB-stored API key is saved requires "
+                        "providing a new ai_api_key or setting clear_api_key=true."
+                    ),
+                )
+            updates["ai_base_url"] = validated_url
 
         updated = db.update_workbench_settings(updates, updated_by=user.email)
         return {"settings": updated}
@@ -1322,20 +1353,47 @@ def create_app(
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         return {"models": models}
 
-    @fastapi_app.post("/api/ai/test", dependencies=[Depends(require_api_user)])
-    def api_ai_test(payload: AITestRequest) -> dict[str, object]:
+    @fastapi_app.post("/api/ai/test")
+    def api_ai_test(
+        payload: AITestRequest,
+        _user: CurrentUser = Depends(require_write_user),
+    ) -> dict[str, object]:
         db = get_db()
         settings = db.get_workbench_settings(include_secret=True)
-        base_url = (payload.base_url or str(settings.get("ai_base_url") or "")).strip()
-        api_key = (
-            payload.api_key.strip()
-            if payload.api_key is not None and payload.api_key.strip()
-            else str(settings.get("ai_api_key") or "")
+        stored_base_url = str(settings.get("ai_base_url") or "").strip()
+        candidate_base_url = (payload.base_url or "").strip()
+        raw_target_url = candidate_base_url or stored_base_url
+        try:
+            validated_url = ai_nim.validate_ai_base_url(
+                raw_target_url,
+                allow_localhost=allow_localhost_ai,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        supplied_key = (payload.api_key or "").strip()
+        same_as_stored = (
+            not candidate_base_url
+            or (
+                bool(stored_base_url)
+                and _normalize_url_for_compare(validated_url)
+                == _normalize_url_for_compare(stored_base_url)
+            )
         )
+        if supplied_key:
+            api_key = supplied_key
+        elif same_as_stored:
+            api_key = str(settings.get("ai_api_key") or "")
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="An explicit api_key is required when testing a different AI base URL.",
+            )
+
         model = (payload.model or str(settings.get("ai_model") or "")).strip()
         try:
             models = ai_nim.fetch_available_models(
-                base_url=base_url,
+                base_url=validated_url,
                 api_key=api_key,
                 allow_localhost=allow_localhost_ai,
             )

@@ -2144,8 +2144,12 @@ class DobhashiDB:
         params: list[Any] = []
 
         if status and status.strip() and status.strip().lower() != "all":
-            clauses.append("LOWER(status) = LOWER(?)")
-            params.append(status.strip())
+            clean_status = status.strip().lower()
+            if clean_status == "active":
+                clauses.append("LOWER(status) IN ('open', 'ai_ready', 'needs_discussion')")
+            else:
+                clauses.append("LOWER(status) = LOWER(?)")
+                params.append(status.strip())
         if error_type and error_type.strip() and error_type.strip().lower() != "all":
             clauses.append("LOWER(error_type) = LOWER(?)")
             params.append(error_type.strip())
@@ -2234,51 +2238,69 @@ class DobhashiDB:
         model: str,
         error: str = "",
     ) -> CorrectionNote | None:
-        conf_raw = suggestion.get("confidence") if suggestion else None
-        confidence: float | None
-        if conf_raw is None or conf_raw == "":
-            confidence = None
+        clean_error = (error or "").strip()
+        if clean_error:
+            sql = self._sql(
+                """
+                UPDATE correction_notes
+                SET ai_model = ?,
+                    ai_error = ?,
+                    updated_at = ?
+                WHERE id = ?
+                """
+            )
+            params: tuple[Any, ...] = (
+                (model or "").strip(),
+                clean_error,
+                _utc_now_iso(),
+                int(note_id),
+            )
         else:
-            confidence = float(conf_raw)
+            conf_raw = suggestion.get("confidence") if suggestion else None
+            confidence: float | None
+            if conf_raw is None or conf_raw == "":
+                confidence = None
+            else:
+                confidence = float(conf_raw)
 
-        s = suggestion or {}
-        sql = self._sql(
-            """
-            UPDATE correction_notes
-            SET ai_pa_clean = ?,
-                ai_pa_vocalized = ?,
-                ai_ipa = ?,
-                ai_origin = ?,
-                ai_category = ?,
-                ai_save_mode = ?,
-                ai_root_bn = ?,
-                ai_root_pa_clean = ?,
-                ai_root_pa_vocalized = ?,
-                ai_confidence = ?,
-                ai_reasoning = ?,
-                ai_model = ?,
-                ai_error = ?,
-                updated_at = ?
-            WHERE id = ?
-            """
-        )
-        params = (
-            str(s.get("pa_clean", "") or "").strip(),
-            str(s.get("pa_vocalized", "") or "").strip(),
-            str(s.get("ipa", "") or "").strip(),
-            str(s.get("origin", "") or "").strip(),
-            str(s.get("category", "") or "").strip(),
-            str(s.get("save_mode", "") or "").strip(),
-            normalize_bengali(str(s.get("root_bn", "") or "").strip()) if s.get("root_bn") else "",
-            str(s.get("root_pa_clean", "") or "").strip(),
-            str(s.get("root_pa_vocalized", "") or "").strip(),
-            confidence,
-            str(s.get("reasoning", "") or "").strip(),
-            (model or "").strip(),
-            (error or "").strip(),
-            _utc_now_iso(),
-            int(note_id),
-        )
+            s = suggestion or {}
+            sql = self._sql(
+                """
+                UPDATE correction_notes
+                SET ai_pa_clean = ?,
+                    ai_pa_vocalized = ?,
+                    ai_ipa = ?,
+                    ai_origin = ?,
+                    ai_category = ?,
+                    ai_save_mode = ?,
+                    ai_root_bn = ?,
+                    ai_root_pa_clean = ?,
+                    ai_root_pa_vocalized = ?,
+                    ai_confidence = ?,
+                    ai_reasoning = ?,
+                    ai_model = ?,
+                    ai_error = ?,
+                    updated_at = ?
+                WHERE id = ?
+                """
+            )
+            params = (
+                str(s.get("pa_clean", "") or "").strip(),
+                str(s.get("pa_vocalized", "") or "").strip(),
+                str(s.get("ipa", "") or "").strip(),
+                str(s.get("origin", "") or "").strip(),
+                str(s.get("category", "") or "").strip(),
+                str(s.get("save_mode", "") or "").strip(),
+                normalize_bengali(str(s.get("root_bn", "") or "").strip()) if s.get("root_bn") else "",
+                str(s.get("root_pa_clean", "") or "").strip(),
+                str(s.get("root_pa_vocalized", "") or "").strip(),
+                confidence,
+                str(s.get("reasoning", "") or "").strip(),
+                (model or "").strip(),
+                "",
+                _utc_now_iso(),
+                int(note_id),
+            )
 
         def _do_update(conn: Any) -> bool:
             if self.storage_backend == "postgres":

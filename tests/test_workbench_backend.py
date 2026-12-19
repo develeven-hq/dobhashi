@@ -1595,6 +1595,11 @@ class TestWorkbenchAPI(unittest.TestCase):
                 resp = client.get(path)
                 self.assertEqual(resp.status_code, 401, f"Expected 401 for {path}")
 
+            # OpenAPI/docs routes are disabled when CF Access is enabled
+            for doc_path in ("/docs", "/redoc", "/openapi.json"):
+                resp = client.get(doc_path)
+                self.assertEqual(resp.status_code, 404, f"Expected 404 for {doc_path}")
+
             # Unauthenticated overlay assets also return 401
             for asset in ("/wiki-overlay.js", "/wiki-overlay.css", "/assets/app.js"):
                 resp = client.get(asset)
@@ -1739,6 +1744,34 @@ class TestWorkbenchAPI(unittest.TestCase):
             # Active filter still includes ai_ready notes
             active2 = client.get("/api/notes", params={"status": "active"})
             self.assertEqual(active2.json()["total"], 1)
+
+            # Active filter runs in SQL even when newer resolved/dismissed notes exceed limit
+            for idx in range(3):
+                other = client.post(
+                    "/api/notes",
+                    json={"bn_word": f"নতুননোট{idx}", "source_page": "translator", "error_type": "other"},
+                ).json()["note"]
+                client.patch(f"/api/notes/{other['id']}", json={"status": "resolved"})
+            active_limited = client.get("/api/notes", params={"status": "active", "limit": 1})
+            self.assertEqual(active_limited.status_code, 200)
+            self.assertEqual(active_limited.json()["total"], 1)
+            self.assertEqual(active_limited.json()["items"][0]["id"], note_id)
+
+            # AI suggest error path returns 502, records ai_error, and preserves prior suggestion + status
+            from ai_nim import AIProviderError
+
+            with patch(
+                "ai_nim.suggest_transliteration",
+                side_effect=AIProviderError("Upstream timeout"),
+            ):
+                err_res = client.post(f"/api/notes/{note_id}/suggest")
+            self.assertEqual(err_res.status_code, 502)
+            err_note = err_res.json()["note"]
+            self.assertIn("Upstream timeout", err_note["ai_error"])
+            self.assertEqual(err_note["status"], "ai_ready")
+            self.assertEqual(err_note["ai_pa_clean"], "عجاناروٹگلو")
+            self.assertEqual(err_note["ai_root_bn"], "অজানারুট")
+            self.assertEqual(err_note["ai_root_pa_clean"], "عجاناروٹ")
 
             # Preview rule simulates candidate root without mutating DB
             prev_res = client.post(
@@ -1904,6 +1937,46 @@ class TestWorkbenchAPI(unittest.TestCase):
             self.assertNotIn("nvapi-super-secret-7777", got_set.text)
             self.assertEqual(got_set.json()["settings"]["ai_trigger_mode"], "manual")
 
+            # Blank ai_api_key without clear_api_key=True must preserve existing saved key
+            blank_key_res = client.put("/api/settings", json={"ai_api_key": "   "})
+            self.assertEqual(blank_key_res.status_code, 200)
+            self.assertTrue(blank_key_res.json()["settings"]["api_key_configured"])
+            self.assertEqual(blank_key_res.json()["settings"]["api_key_source"], "db")
+            self.assertEqual(blank_key_res.json()["settings"]["api_key_hint"], "••••7777")
+
+            # Changing ai_base_url while DB key is saved requires new key or clear_api_key=True
+            with patch(
+                "ai_nim.validate_ai_base_url",
+                side_effect=lambda u, **kw: u.rstrip("/"),
+            ):
+                change_url_blocked = client.put(
+                    "/api/settings",
+                    json={"ai_base_url": "https://other-provider.example.com/v1"},
+                )
+                self.assertEqual(change_url_blocked.status_code, 400)
+
+                # POST /api/ai/test refuses to forward stored key to a different base_url
+                exfil_attempt = client.post(
+                    "/api/ai/test",
+                    json={"base_url": "https://evil.example.com/v1"},
+                )
+                self.assertEqual(exfil_attempt.status_code, 400)
+
+                # Explicit api_key with different base_url is allowed
+                with patch(
+                    "ai_nim.fetch_available_models",
+                    return_value=[{"id": "other/model", "owned_by": "other"}],
+                ) as mock_fetch:
+                    explicit_ok = client.post(
+                        "/api/ai/test",
+                        json={
+                            "base_url": "https://other-provider.example.com/v1",
+                            "api_key": "explicit-key-999",
+                        },
+                    )
+                self.assertEqual(explicit_ok.status_code, 200)
+                self.assertEqual(mock_fetch.call_args.kwargs["api_key"], "explicit-key-999")
+
             # AI models & test endpoints never leak api_key
             with patch(
                 "ai_nim.fetch_available_models",
@@ -1919,6 +1992,11 @@ class TestWorkbenchAPI(unittest.TestCase):
                 self.assertTrue(test_res.json()["ok"])
                 self.assertTrue(test_res.json()["model_found"])
                 self.assertNotIn("nvapi-super-secret-7777", test_res.text)
+
+            # POST /api/ai/test requires write access (403 in read-only mode)
+            with self._make_client(read_only=True) as ro_client:
+                ro_test = ro_client.post("/api/ai/test", json={})
+                self.assertEqual(ro_test.status_code, 403)
 
             # Sync diff & exports
             diff = client.get("/api/sync/diff")
