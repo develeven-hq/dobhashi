@@ -359,10 +359,16 @@ function NoteReviewDrawer({
             save_mode: form.saveMode,
             bn_word: form.bnWord.trim(),
             pa_clean: form.paClean.trim(),
-            pa_vocalized: form.paVocalized.trim() || null,
+            pa_vocalized:
+              form.saveMode === "word"
+                ? targetPaVoc
+                : form.paVocalized.trim() || form.paClean.trim() || null,
             root_bn: form.rootBn.trim(),
             root_pa_clean: form.rootPaClean.trim(),
-            root_pa_vocalized: form.rootPaVocalized.trim() || null,
+            root_pa_vocalized:
+              form.saveMode === "root"
+                ? targetPaVoc
+                : form.rootPaVocalized.trim() || form.rootPaClean.trim() || null,
             ipa: form.ipa.trim(),
             origin: form.origin,
             category: form.category,
@@ -474,10 +480,16 @@ function NoteReviewDrawer({
       save_mode: form.saveMode,
       bn_word: form.bnWord.trim() || note.bn_word,
       pa_clean: form.paClean.trim() || null,
-      pa_vocalized: form.paVocalized.trim() || null,
+      pa_vocalized:
+        form.saveMode === "word"
+          ? targetPaVoc
+          : form.paVocalized.trim() || form.paClean.trim() || null,
       root_bn: form.rootBn.trim() || null,
       root_pa_clean: form.rootPaClean.trim() || null,
-      root_pa_vocalized: form.rootPaVocalized.trim() || null,
+      root_pa_vocalized:
+        form.saveMode === "root"
+          ? targetPaVoc
+          : form.rootPaVocalized.trim() || form.rootPaClean.trim() || null,
       ipa: form.ipa.trim(),
       origin: form.origin,
       category: form.category,
@@ -1208,6 +1220,11 @@ export function NotesTab({
     }
   }, [statusFilter, errorTypeFilter, flaggedByFilter, sourceFilter, searchQuery]);
 
+  const fetchNotesRef = useRef(fetchNotes);
+  useEffect(() => {
+    fetchNotesRef.current = fetchNotes;
+  }, [fetchNotes]);
+
   useEffect(() => {
     void fetchNotes();
   }, [fetchNotes]);
@@ -1362,7 +1379,7 @@ export function NotesTab({
       } else {
         onToast(`Batch AI complete: ${succeeded} suggestions ready`, "success");
       }
-      void fetchNotes();
+      void fetchNotesRef.current();
       onNotesChanged();
     }
   };
@@ -1422,7 +1439,7 @@ export function NotesTab({
       } else {
         onToast(`Marked ${succeeded} note${succeeded === 1 ? "" : "s"} as ${label}`, "success");
       }
-      void fetchNotes();
+      void fetchNotesRef.current();
       onNotesChanged();
     }
   };
