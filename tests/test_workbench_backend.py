@@ -504,5 +504,293 @@ class TestWorkbenchTables(unittest.TestCase):
         self.assertEqual(self.db.list_golden_tests(), [])
 
 
+class TestCloudflareAuth(unittest.TestCase):
+    @staticmethod
+    def _generate_rsa_jwk(kid: str):
+        import json
+        import jwt
+        from cryptography.hazmat.primitives.asymmetric import rsa
+
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        public_key = private_key.public_key()
+        jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(public_key))
+        jwk["kid"] = kid
+        jwk["use"] = "sig"
+        jwk["alg"] = "RS256"
+        return private_key, jwk
+
+    @staticmethod
+    def _sign_token(private_key, *, kid: str, payload: dict, algorithm: str = "RS256") -> str:
+        import jwt
+
+        return jwt.encode(payload, private_key, algorithm=algorithm, headers={"kid": kid})
+
+    @staticmethod
+    def _make_request(*, headers: dict[str, str] | None = None, cookies: dict[str, str] | None = None):
+        from starlette.requests import Request
+
+        raw_headers: list[tuple[bytes, bytes]] = []
+        if headers:
+            for k, v in headers.items():
+                raw_headers.append((k.lower().encode("latin-1"), v.encode("latin-1")))
+        if cookies:
+            cookie_val = "; ".join(f"{k}={v}" for k, v in cookies.items())
+            raw_headers.append((b"cookie", cookie_val.encode("latin-1")))
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": "/api/me",
+            "headers": raw_headers,
+            "query_string": b"",
+        }
+        return Request(scope)
+
+    def test_valid_rs256_jwt_returns_current_user(self) -> None:
+        import time
+        from auth import CloudflareAccessVerifier, CurrentUser
+
+        private_key, jwk = self._generate_rsa_jwk("kid-1")
+        verifier = CloudflareAccessVerifier(
+            team_domain="https://example-team.cloudflareaccess.com/",
+            audience="test-aud-123",
+            allowed_emails=frozenset({"alice@example.com"}),
+            jwks_ttl=3600.0,
+        )
+        now = int(time.time())
+        token_with_name = self._sign_token(
+            private_key,
+            kid="kid-1",
+            payload={
+                "aud": ["test-aud-123"],
+                "iss": "https://example-team.cloudflareaccess.com",
+                "exp": now + 300,
+                "email": "Alice@Example.com",
+                "name": "Alice Example",
+            },
+        )
+        token_no_name = self._sign_token(
+            private_key,
+            kid="kid-1",
+            payload={
+                "aud": "test-aud-123",
+                "iss": "https://example-team.cloudflareaccess.com",
+                "exp": now + 300,
+                "email": "alice@example.com",
+            },
+        )
+
+        with patch.object(verifier, "_fetch_jwks", return_value={"keys": [jwk]}) as mock_fetch:
+            user = verifier.verify_token(token_with_name)
+            self.assertEqual(
+                user,
+                CurrentUser(
+                    email="alice@example.com",
+                    display_name="Alice Example",
+                    auth_mode="cloudflare_access",
+                ),
+            )
+            # Second call within TTL must reuse cached JWKS
+            user_no_name = verifier.verify_token(token_no_name)
+            self.assertEqual(user_no_name.display_name, "alice")
+            self.assertEqual(mock_fetch.call_count, 1)
+
+    def test_wrong_aud_or_disallowed_email_or_expired_rejected(self) -> None:
+        import time
+        import jwt
+        from fastapi import HTTPException
+        from auth import CloudflareAccessVerifier
+
+        private_key, jwk = self._generate_rsa_jwk("kid-1")
+        private_key_2, jwk_2 = self._generate_rsa_jwk("kid-2")
+        verifier = CloudflareAccessVerifier(
+            team_domain="example-team.cloudflareaccess.com",
+            audience="expected-aud",
+            allowed_emails=frozenset({"alice@example.com"}),
+            jwks_ttl=3600.0,
+        )
+        now = int(time.time())
+
+        def make_payload(**overrides):
+            base = {
+                "aud": ["expected-aud"],
+                "iss": "https://example-team.cloudflareaccess.com",
+                "exp": now + 300,
+                "email": "alice@example.com",
+            }
+            base.update(overrides)
+            return base
+
+        with patch.object(verifier, "_fetch_jwks", return_value={"keys": [jwk]}):
+            # Missing / empty token -> 401
+            for bad in ("", "   "):
+                with self.assertRaises(HTTPException) as ctx:
+                    verifier.verify_token(bad)
+                self.assertEqual(ctx.exception.status_code, 401)
+
+            # Wrong audience -> 401
+            wrong_aud = self._sign_token(private_key, kid="kid-1", payload=make_payload(aud=["wrong-aud"]))
+            with self.assertRaises(HTTPException) as ctx:
+                verifier.verify_token(wrong_aud)
+            self.assertEqual(ctx.exception.status_code, 401)
+
+            # Wrong issuer -> 401
+            wrong_iss = self._sign_token(
+                private_key,
+                kid="kid-1",
+                payload=make_payload(iss="https://other-team.cloudflareaccess.com"),
+            )
+            with self.assertRaises(HTTPException) as ctx:
+                verifier.verify_token(wrong_iss)
+            self.assertEqual(ctx.exception.status_code, 401)
+
+            # Expired -> 401
+            expired = self._sign_token(private_key, kid="kid-1", payload=make_payload(exp=now - 60))
+            with self.assertRaises(HTTPException) as ctx:
+                verifier.verify_token(expired)
+            self.assertEqual(ctx.exception.status_code, 401)
+
+            # Non-RS256 algorithm (HS256) -> 401
+            hs256_token = jwt.encode(make_payload(), "secret-key-at-least-32-bytes-long", algorithm="HS256", headers={"kid": "kid-1"})
+            with self.assertRaises(HTTPException) as ctx:
+                verifier.verify_token(hs256_token)
+            self.assertEqual(ctx.exception.status_code, 401)
+
+            # Disallowed email -> 403
+            disallowed = self._sign_token(private_key, kid="kid-1", payload=make_payload(email="intruder@example.com"))
+            with self.assertRaises(HTTPException) as ctx:
+                verifier.verify_token(disallowed)
+            self.assertEqual(ctx.exception.status_code, 403)
+
+            # Missing email when allowlist non-empty -> 403
+            no_email_payload = make_payload()
+            del no_email_payload["email"]
+            no_email = self._sign_token(private_key, kid="kid-1", payload=no_email_payload)
+            with self.assertRaises(HTTPException) as ctx:
+                verifier.verify_token(no_email)
+            self.assertEqual(ctx.exception.status_code, 403)
+
+        # Key rotation: unknown kid triggers one refetch and succeeds
+        rotated_token = self._sign_token(private_key_2, kid="kid-2", payload=make_payload())
+        with patch.object(
+            verifier,
+            "_fetch_jwks",
+            side_effect=[{"keys": [jwk, jwk_2]}],
+        ) as mock_rotate:
+            rotated_user = verifier.verify_token(rotated_token)
+            self.assertEqual(rotated_user.email, "alice@example.com")
+            self.assertEqual(mock_rotate.call_count, 1)
+
+        # Still-unknown kid after refetch -> 401
+        private_key_3, _ = self._generate_rsa_jwk("kid-3")
+        unknown_token = self._sign_token(private_key_3, kid="kid-3", payload=make_payload())
+        with patch.object(verifier, "_fetch_jwks", return_value={"keys": [jwk, jwk_2]}) as mock_miss:
+            with self.assertRaises(HTTPException) as ctx:
+                verifier.verify_token(unknown_token)
+            self.assertEqual(ctx.exception.status_code, 401)
+            self.assertEqual(mock_miss.call_count, 1)
+
+    def test_extract_cf_access_token_header_then_cookie(self) -> None:
+        from auth import extract_cf_access_token
+
+        req_both = self._make_request(
+            headers={"Cf-Access-Jwt-Assertion": "header-jwt"},
+            cookies={"CF_Authorization": "cookie-jwt"},
+        )
+        self.assertEqual(extract_cf_access_token(req_both), "header-jwt")
+
+        req_cookie = self._make_request(cookies={"CF_Authorization": "cookie-jwt"})
+        self.assertEqual(extract_cf_access_token(req_cookie), "cookie-jwt")
+
+        req_none = self._make_request()
+        self.assertIsNone(extract_cf_access_token(req_none))
+
+    def test_local_dev_fallback_when_cf_aud_unset(self) -> None:
+        import time
+        from fastapi import HTTPException
+        from auth import AuthConfig
+
+        clean_env = {
+            "CF_ACCESS_AUD": "",
+            "CF_ACCESS_TEAM_DOMAIN": "",
+            "CF_ACCESS_ALLOWED_EMAILS": "",
+            "DOBHASHI_ADMIN_TOKEN": "",
+            "DOBHASHI_READ_ONLY": "",
+            "DOBHASHI_DEV_USER": "",
+            "DOBHASHI_PUBLIC_ORIGIN": "",
+        }
+        with patch.dict(os.environ, clean_env, clear=False):
+            cfg = AuthConfig.from_env()
+            self.assertFalse(cfg.cf_access_enabled)
+            self.assertEqual(cfg.dev_user, "dev@local")
+            user = cfg.authenticate_request(self._make_request())
+            self.assertEqual(user.email, "dev@local")
+            self.assertEqual(user.auth_mode, "local_dev")
+
+            custom_cfg = AuthConfig.from_env(dev_user="reviewer@example.com")
+            custom_user = custom_cfg.authenticate_request(self._make_request())
+            self.assertEqual(custom_user.email, "reviewer@example.com")
+            self.assertEqual(custom_user.display_name, "reviewer")
+            self.assertEqual(custom_user.auth_mode, "local_dev")
+
+            # Partial CF config must fail closed
+            with self.assertRaises(ValueError):
+                AuthConfig.from_env(cf_aud="some-aud", cf_team_domain="")
+
+            # Legacy admin token mode
+            admin_cfg = AuthConfig.from_env(admin_token="secret-tok")
+            admin_user = admin_cfg.check_write_access(
+                self._make_request(headers={"X-Admin-Token": "secret-tok"})
+            )
+            self.assertEqual(admin_user.auth_mode, "admin_token")
+            with self.assertRaises(HTTPException) as ctx:
+                admin_cfg.check_write_access(self._make_request())
+            self.assertEqual(ctx.exception.status_code, 401)
+            with self.assertRaises(HTTPException) as ctx:
+                admin_cfg.authenticate_request(self._make_request(headers={"X-Admin-Token": "wrong"}))
+            self.assertEqual(ctx.exception.status_code, 401)
+
+            # Read-only mode blocks writes with 403
+            ro_cfg = AuthConfig.from_env(read_only="1")
+            self.assertTrue(ro_cfg.read_only)
+            with self.assertRaises(HTTPException) as ctx:
+                ro_cfg.check_write_access(self._make_request())
+            self.assertEqual(ctx.exception.status_code, 403)
+
+        # Full CF Access env parsing + cookie auth via authenticate_request
+        private_key, jwk = self._generate_rsa_jwk("env-kid")
+        cf_env = {
+            "CF_ACCESS_AUD": "env-aud",
+            "CF_ACCESS_TEAM_DOMAIN": "https://env-team.cloudflareaccess.com",
+            "CF_ACCESS_ALLOWED_EMAILS": " Alice@Example.com , bob@example.com , ",
+            "DOBHASHI_PUBLIC_ORIGIN": "https://workbench.example.com/",
+        }
+        with patch.dict(os.environ, cf_env, clear=False):
+            cf_cfg = AuthConfig.from_env()
+            self.assertTrue(cf_cfg.cf_access_enabled)
+            self.assertEqual(cf_cfg.allowed_emails, frozenset({"alice@example.com", "bob@example.com"}))
+            self.assertEqual(cf_cfg.public_origin, "https://workbench.example.com")
+            assert cf_cfg.verifier is not None
+
+            token = self._sign_token(
+                private_key,
+                kid="env-kid",
+                payload={
+                    "aud": ["env-aud"],
+                    "iss": "https://env-team.cloudflareaccess.com",
+                    "exp": int(time.time()) + 300,
+                    "email": "bob@example.com",
+                },
+            )
+            with patch.object(cf_cfg.verifier, "_fetch_jwks", return_value={"keys": [jwk]}):
+                req = self._make_request(cookies={"CF_Authorization": token})
+                authed = cf_cfg.authenticate_request(req)
+                self.assertEqual(authed.email, "bob@example.com")
+                self.assertEqual(authed.display_name, "bob")
+                self.assertEqual(authed.auth_mode, "cloudflare_access")
+                with self.assertRaises(HTTPException) as ctx:
+                    cf_cfg.authenticate_request(self._make_request())
+                self.assertEqual(ctx.exception.status_code, 401)
+
+
 if __name__ == "__main__":
     unittest.main()
