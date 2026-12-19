@@ -2,8 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, getStoredAdminToken, setStoredAdminToken } from "./api";
 import { RulesGuideModal } from "./components/RulesGuideModal";
 import { ToastStack } from "./components/Toast";
+import { GoldenTestsTab } from "./tabs/GoldenTestsTab";
+import { LexiconRulesTab } from "./tabs/LexiconRulesTab";
 import { NotesTab } from "./tabs/NotesTab";
+import { ScannerTab } from "./tabs/ScannerTab";
+import { SettingsTab } from "./tabs/SettingsTab";
 import { TranslatorTab } from "./tabs/TranslatorTab";
+import { WikiTab } from "./tabs/WikiTab";
 import type {
   MeResponse,
   TabId,
@@ -44,31 +49,6 @@ function parseHash(rawHash: string): ParsedHash {
   const queryPart = qIdx >= 0 ? cleaned.slice(qIdx + 1) : "";
   const tab: TabId = VALID_TABS.has(tabPart) ? (tabPart as TabId) : "translator";
   return { tab, params: new URLSearchParams(queryPart) };
-}
-
-function TabPlaceholder({
-  title,
-  description,
-  hashParams,
-}: {
-  title: string;
-  description: string;
-  hashParams: URLSearchParams;
-}) {
-  const source = hashParams.get("source");
-  return (
-    <div className="card placeholder-card">
-      <div className="card-header">
-        <h2 className="card-title">{title}</h2>
-      </div>
-      <div className="card-body">
-        <p style={{ margin: 0 }}>{description}</p>
-        {source && (
-          <div className="placeholder-meta">Deep-link filter detected: source={source}</div>
-        )}
-      </div>
-    </div>
-  );
 }
 
 export function App() {
@@ -256,42 +236,34 @@ export function App() {
         )}
 
         {activeTab === "lexicon" && (
-          <TabPlaceholder
-            title="Lexicon & Affix Rules"
-            description="Search, add, edit, and import curated loanword roots, prefix/suffix rules, and the unknown-word review queue."
-            hashParams={hashParams}
+          <LexiconRulesTab
+            writesEnabled={writesEnabled}
+            onNotesChanged={() => void refreshOpenNotesCount()}
+            onToast={pushToast}
           />
         )}
 
         {activeTab === "scanner" && (
-          <TabPlaceholder
-            title="Corpus & Wikipedia Scanner"
-            description="Scan pasted Bengali passages or Wikipedia articles to measure lexicon coverage and batch-flag top G2P fallback words."
-            hashParams={hashParams}
+          <ScannerTab
+            writesEnabled={writesEnabled}
+            onNotesChanged={() => void refreshOpenNotesCount()}
+            onToast={pushToast}
           />
         )}
 
         {activeTab === "golden" && (
-          <TabPlaceholder
-            title="Golden Tests Regression Suite"
-            description="Run locked regression tests against the live transliteration pipeline and import/export test suites."
-            hashParams={hashParams}
-          />
+          <GoldenTestsTab writesEnabled={writesEnabled} onToast={pushToast} />
         )}
 
-        {activeTab === "wiki" && (
-          <TabPlaceholder
-            title="Wikipedia Proxy"
-            description="Open any Bengali Wikipedia article in RTL Dobhashi script with interactive Flag Mode and Bengali Gloss overlay."
-            hashParams={hashParams}
-          />
-        )}
+        {activeTab === "wiki" && <WikiTab />}
 
         {activeTab === "settings" && (
-          <TabPlaceholder
-            title="Settings & Sync"
-            description="Configure the AI provider (NVIDIA NIM / OpenAI-compatible), orthography style guide, and seed diff/export tools."
-            hashParams={hashParams}
+          <SettingsTab
+            me={me}
+            settings={settings}
+            writesEnabled={writesEnabled}
+            onSettingsChanged={(next) => setSettings(next)}
+            onToast={pushToast}
           />
         )}
       </main>
