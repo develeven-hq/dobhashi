@@ -516,7 +516,7 @@ class TestWebAppHTTP(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(
             resp.headers.get("Cache-Control"),
-            "public, s-maxage=3600, stale-while-revalidate=86400",
+            "private, no-store",
         )
         self.assertIn("ڈھاکہ", resp.text)
 

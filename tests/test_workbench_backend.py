@@ -1499,5 +1499,444 @@ class TestInteractiveWikiMarkup(unittest.TestCase):
             self.assertNotIn(forbidden, extracted)
 
 
+class _LiveTestClient:
+    """Minimal real-HTTP client backed by an ephemeral uvicorn thread."""
+
+    def __init__(self, app) -> None:
+        import socket
+        import threading
+        import uvicorn
+
+        self.app = app
+        self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self._sock.bind(("127.0.0.1", 0))
+        self.port = self._sock.getsockname()[1]
+        self._sock.close()
+        config = uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="error")
+        self.server = uvicorn.Server(config)
+        self.thread = threading.Thread(target=self.server.run, daemon=True)
+        self.base_url = f"http://127.0.0.1:{self.port}"
+        self._requests = __import__("requests")
+
+    def __enter__(self) -> "_LiveTestClient":
+        import time
+
+        self.thread.start()
+        for _ in range(100):
+            try:
+                resp = self._requests.get(f"{self.base_url}/api/health", timeout=1)
+                if resp.status_code in (200, 401, 403):
+                    break
+            except self._requests.RequestException:
+                time.sleep(0.05)
+        return self
+
+    def __exit__(self, *exc_info) -> None:
+        self.server.should_exit = True
+        self.thread.join(timeout=5)
+
+    def _url(self, path: str) -> str:
+        return f"{self.base_url}{path}"
+
+    def get(self, path: str, **kwargs):
+        kwargs.setdefault("allow_redirects", False)
+        kwargs.setdefault("timeout", 5)
+        return self._requests.get(self._url(path), **kwargs)
+
+    def post(self, path: str, **kwargs):
+        kwargs.setdefault("allow_redirects", False)
+        kwargs.setdefault("timeout", 5)
+        return self._requests.post(self._url(path), **kwargs)
+
+    def put(self, path: str, **kwargs):
+        kwargs.setdefault("allow_redirects", False)
+        kwargs.setdefault("timeout", 5)
+        return self._requests.put(self._url(path), **kwargs)
+
+    def patch(self, path: str, **kwargs):
+        kwargs.setdefault("allow_redirects", False)
+        kwargs.setdefault("timeout", 5)
+        return self._requests.patch(self._url(path), **kwargs)
+
+    def delete(self, path: str, **kwargs):
+        kwargs.setdefault("allow_redirects", False)
+        kwargs.setdefault("timeout", 5)
+        return self._requests.delete(self._url(path), **kwargs)
+
+
+class TestWorkbenchAPI(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tmp.name) / "api_test.db"
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _make_client(self, **kwargs) -> _LiveTestClient:
+        from web_app import create_app
+
+        app = create_app(db_path=self.db_path, **kwargs)
+        return _LiveTestClient(app)
+
+    def test_cf_access_mode_gates_root_wiki_and_api_and_minimizes_health(self) -> None:
+        with self._make_client(
+            cf_aud="test-aud",
+            cf_team_domain="team.cloudflareaccess.com",
+            allowed_emails="a@example.com",
+            public_origin="https://dobhashi.example.com",
+        ) as client:
+            # Unauthenticated health is minimized (no storage/lexicon_count/auth_mode leaks)
+            health = client.get("/api/health")
+            self.assertEqual(health.status_code, 200)
+            self.assertEqual(health.json(), {"status": "ok"})
+
+            # Unauthenticated /api/* returns 401 JSON
+            for path in ("/api/me", "/api/notes", "/api/settings", "/api/sync/diff"):
+                resp = client.get(path)
+                self.assertEqual(resp.status_code, 401, f"Expected 401 for {path}")
+
+            # Unauthenticated overlay assets also return 401
+            for asset in ("/wiki-overlay.js", "/wiki-overlay.css", "/assets/app.js"):
+                resp = client.get(asset)
+                self.assertEqual(resp.status_code, 401, f"Expected 401 for {asset}")
+
+            # Unauthenticated browser routes on wrong host redirect 302 to public_origin
+            root_redir = client.get("/", headers={"host": "dobhashi.vercel.app"})
+            self.assertEqual(root_redir.status_code, 302)
+            self.assertEqual(root_redir.headers["location"], "https://dobhashi.example.com/")
+
+            wiki_redir = client.get(
+                "/wiki/ঢাকা?mode=vocalized&font=nastaliq",
+                headers={"host": "dobhashi.vercel.app"},
+            )
+            self.assertEqual(wiki_redir.status_code, 302)
+            self.assertTrue(
+                wiki_redir.headers["location"].startswith("https://dobhashi.example.com/wiki/")
+            )
+            self.assertIn("mode=vocalized", wiki_redir.headers["location"])
+
+            # Unauthenticated browser routes on public_origin host return 401 (no redirect loop)
+            root_401 = client.get("/", headers={"host": "dobhashi.example.com"})
+            self.assertEqual(root_401.status_code, 401)
+            wiki_401 = client.get("/wiki/ঢাকা", headers={"host": "dobhashi.example.com"})
+            self.assertEqual(wiki_401.status_code, 401)
+
+            # Valid CF Access JWT unlocks /api/health diagnostics, /api/me, and /wiki/{title}
+            private_key, jwk = TestCloudflareAuth._generate_rsa_jwk("wb-kid-1")
+            import time
+
+            token = TestCloudflareAuth._sign_token(
+                private_key,
+                kid="wb-kid-1",
+                payload={
+                    "aud": ["test-aud"],
+                    "iss": "https://team.cloudflareaccess.com",
+                    "exp": int(time.time()) + 300,
+                    "email": "a@example.com",
+                    "name": "Reviewer A",
+                },
+            )
+            auth_headers = {
+                "Cf-Access-Jwt-Assertion": token,
+                "host": "dobhashi.example.com",
+            }
+            with patch(
+                "auth.CloudflareAccessVerifier._fetch_jwks",
+                return_value={"keys": [jwk]},
+            ):
+                health_auth = client.get("/api/health", headers=auth_headers)
+                self.assertEqual(health_auth.status_code, 200)
+                hdata = health_auth.json()
+                self.assertEqual(hdata["auth_mode"], "cloudflare_access")
+                self.assertIn("lexicon_count", hdata)
+
+                me = client.get("/api/me", headers=auth_headers)
+                self.assertEqual(me.status_code, 200)
+                self.assertEqual(me.json()["email"], "a@example.com")
+                self.assertEqual(me.json()["display_name"], "Reviewer A")
+                self.assertEqual(me.json()["auth_mode"], "cloudflare_access")
+
+                fake_wiki = "<html><body><p>ঢাকা রাজধানী।</p></body></html>"
+                with patch("wiki_demo.fetch_bengali_wikipedia_html", return_value=fake_wiki):
+                    wiki_resp = client.get("/wiki/ঢাকা", headers=auth_headers)
+                self.assertEqual(wiki_resp.status_code, 200)
+                self.assertEqual(wiki_resp.headers.get("Cache-Control"), "private, no-store")
+                for marker in (
+                    'id="db-toggle-flag"',
+                    'id="db-toggle-gloss"',
+                    'id="db-refresh-article"',
+                    'id="db-article-notes-badge"',
+                    "wiki-overlay.js",
+                    "wiki-overlay.css",
+                ):
+                    self.assertIn(marker, wiki_resp.text)
+
+    def test_notes_lifecycle_suggest_preview_approve_and_golden_lock(self) -> None:
+        with self._make_client() as client:
+            # Server computes canonical snapshot for POST /api/notes
+            create_res = client.post(
+                "/api/notes",
+                json={
+                    "bn_word": "অজানারুটগুলো",
+                    "context_sentence": "এই অজানারুটগুলো পরীক্ষা করা দরকার।",
+                    "source_page": "wiki:ঢাকা",
+                    "error_type": "wrong_etymology",
+                    "note": "Should be saved as reusable root",
+                },
+            )
+            self.assertEqual(create_res.status_code, 200)
+            payload = create_res.json()
+            self.assertTrue(payload["created"])
+            note = payload["note"]
+            note_id = note["id"]
+            self.assertEqual(note["status"], "open")
+            self.assertEqual(note["source_layer"], "g2p_fallback")
+            self.assertTrue(note["current_pa_clean"])
+
+            # Translate includes segments and flagged_words
+            tr = client.post("/api/translate", json={"text": "অজানারুটগুলো ঢাকা"})
+            self.assertEqual(tr.status_code, 200)
+            tdata = tr.json()
+            self.assertIn("segments", tdata)
+            self.assertIn("অজানারুটগুলো", tdata["flagged_words"])
+
+            # GET /api/notes?status=active finds open notes
+            active = client.get("/api/notes", params={"source_page": "wiki:ঢাকা", "status": "active"})
+            self.assertEqual(active.status_code, 200)
+            self.assertEqual(active.json()["total"], 1)
+            self.assertEqual(active.json()["items"][0]["id"], note_id)
+
+            # Add comment
+            c_res = client.post(
+                f"/api/notes/{note_id}/comments",
+                json={"body": "Looks like root অজানারুট"},
+            )
+            self.assertEqual(c_res.status_code, 200)
+            self.assertEqual(c_res.json()["comment"]["body"], "Looks like root অজানারুট")
+
+            # Mock AI suggestion -> status transitions to ai_ready
+            fake_suggestion = {
+                "save_mode": "root",
+                "pa_clean": "عجاناروٹگلو",
+                "pa_vocalized": "عَجانارُوٹگُلُو",
+                "ipa": "odʒanarutgulo",
+                "origin": "arabic",
+                "category": "loanword",
+                "confidence": 0.91,
+                "root_bn": "অজানারুট",
+                "root_pa_clean": "عجاناروٹ",
+                "root_pa_vocalized": "عَجانارُوٹ",
+                "reasoning": "Hypothetical root override",
+            }
+            with patch("ai_nim.suggest_transliteration", return_value=fake_suggestion):
+                sug_res = client.post(f"/api/notes/{note_id}/suggest")
+            self.assertEqual(sug_res.status_code, 200)
+            sug_note = sug_res.json()["note"]
+            self.assertEqual(sug_note["status"], "ai_ready")
+            self.assertEqual(sug_note["ai_root_bn"], "অজানারুট")
+            self.assertEqual(sug_note["ai_root_pa_clean"], "عجاناروٹ")
+
+            # Active filter still includes ai_ready notes
+            active2 = client.get("/api/notes", params={"status": "active"})
+            self.assertEqual(active2.json()["total"], 1)
+
+            # Preview rule simulates candidate root without mutating DB
+            prev_res = client.post(
+                "/api/preview-rule",
+                json={
+                    "bn_word": "অজানারুটগুলো",
+                    "context_sentence": "এই অজানারুটগুলো পরীক্ষা করা দরকার।",
+                    "candidate": {
+                        "save_mode": "root",
+                        "bn_word": "অজানারুটগুলো",
+                        "pa_clean": "عجاناروٹگلو",
+                        "root_bn": "অজানারুট",
+                        "root_pa_clean": "عجاناروٹ",
+                        "root_pa_vocalized": "عَجانارُوٹ",
+                        "origin": "arabic",
+                        "category": "loanword",
+                        "allow_suffix_split": True,
+                    },
+                },
+            )
+            self.assertEqual(prev_res.status_code, 200)
+            pdata = prev_res.json()
+            self.assertNotIn("عجاناروٹ", pdata["before"]["word"]["clean"])
+            self.assertIn("عجاناروٹ", pdata["after"]["word"]["clean"])
+            self.assertEqual(pdata["after"]["word"]["tokens"][0]["source_layer"], "stem+suffix")
+            self.assertIn("عجاناروٹ", pdata["after"]["context"]["clean"])
+
+            # Verify preview did NOT persist to lexicon
+            exc_check = client.get("/api/exceptions", params={"q": "অজানারুট"}).json()
+            self.assertEqual(exc_check["total"], 0)
+
+            # Approve as root + lock golden test
+            approve_res = client.post(
+                f"/api/notes/{note_id}/approve",
+                json={
+                    "save_mode": "root",
+                    "root_bn": "অজানারুট",
+                    "root_pa_clean": "عجاناروٹ",
+                    "root_pa_vocalized": "عَجانارُوٹ",
+                    "origin": "arabic",
+                    "category": "loanword",
+                    "allow_suffix_split": True,
+                    "add_golden": True,
+                },
+            )
+            self.assertEqual(approve_res.status_code, 200)
+            adata = approve_res.json()
+            self.assertEqual(adata["note"]["status"], "resolved")
+            self.assertEqual(adata["entry"]["bn_word"], "অজানারুট")
+            self.assertIsNotNone(adata["golden_test"])
+
+            # Updated engine immediately reflects root
+            tr_after = client.post("/api/translate", json={"text": "অজানারুটগুলো"})
+            self.assertIn("عجاناروٹ", tr_after.json()["clean"])
+            self.assertEqual(tr_after.json()["tokens"][0]["source_layer"], "stem+suffix")
+            self.assertNotIn("অজানারুটগুলো", tr_after.json()["flagged_words"])
+
+            # Locked golden test passes
+            grun = client.post("/api/golden/run")
+            self.assertEqual(grun.status_code, 200)
+            self.assertEqual(grun.json()["total"], 1)
+            self.assertEqual(grun.json()["passed"], 1)
+            self.assertEqual(grun.json()["failed"], 0)
+
+    def test_rules_golden_scanner_settings_ssrf_and_sync_endpoints(self) -> None:
+        with self._make_client() as client:
+            # Prefix CRUD
+            p_add = client.post(
+                "/api/rules/prefixes",
+                json={"bn_prefix": "খুশ", "pa_prefix": "خوش", "pa_vocalized_prefix": "خُوش"},
+            )
+            self.assertEqual(p_add.status_code, 200)
+            p_list = client.get("/api/rules/prefixes").json()
+            self.assertIn("খুশ", [x["bn_prefix"] for x in p_list["items"]])
+            self.assertEqual(client.delete("/api/rules/prefixes/খুশ").status_code, 200)
+            self.assertEqual(client.delete("/api/rules/prefixes/খুশ").status_code, 404)
+
+            # Suffix CRUD
+            s_add = client.post(
+                "/api/rules/suffixes",
+                json={"bn_suffix": "খানাটি", "pa_suffix": "خانہ\u200cٹی", "pa_vocalized_suffix": "خانَہ\u200cٹِی"},
+            )
+            self.assertEqual(s_add.status_code, 200)
+            s_list = client.get("/api/rules/suffixes").json()
+            self.assertIn("খানাটি", [x["bn_suffix"] for x in s_list["items"]])
+            self.assertEqual(client.delete("/api/rules/suffixes/খানাটি").status_code, 200)
+
+            # README endpoint
+            readme = client.get("/api/rules/readme")
+            self.assertEqual(readme.status_code, 200)
+            self.assertIn("content", readme.json())
+
+            # Exception PUT by id and review-queue DELETE / clear
+            ex = client.post(
+                "/api/exceptions",
+                json={"bn_word": "টেস্টএক্স", "pa_clean": "ٹیسٹ1", "origin": "custom"},
+            ).json()["entry"]
+            upd = client.put(
+                f"/api/exceptions/{ex['id']}",
+                json={"bn_word": "টেস্টএক্স", "pa_clean": "ٹیسٹ2", "origin": "persian"},
+            )
+            self.assertEqual(upd.status_code, 200)
+            self.assertEqual(upd.json()["entry"]["pa_clean"], "ٹیسٹ2")
+
+            # Golden tests CRUD + run pass/fail + import/export
+            g_pass = client.post(
+                "/api/golden",
+                json={"bn_input": "ঢাকা", "expected_clean": "ڈھاکہ", "category": "city"},
+            ).json()["test"]
+            g_fail = client.post(
+                "/api/golden",
+                json={"bn_input": "কলম", "expected_clean": "WRONG_PA", "category": "loan"},
+            ).json()["test"]
+            run = client.post("/api/golden/run").json()
+            self.assertEqual(run["total"], 2)
+            self.assertEqual(run["passed"], 1)
+            self.assertEqual(run["failed"], 1)
+            self.assertEqual(len(client.get("/api/golden/export").json()["items"]), 2)
+            self.assertEqual(client.delete(f"/api/golden/{g_fail['id']}").status_code, 200)
+            self.assertEqual(client.delete(f"/api/golden/{g_pass['id']}").status_code, 200)
+
+            # Scanner text scan ranks G2P fallbacks without logging to review queue
+            scan = client.post(
+                "/api/scanner/scan",
+                json={"text": "ঢাকা অজানাশব্দকমল অজানাশব্দকমল আরেকঅচেনা।"},
+            )
+            self.assertEqual(scan.status_code, 200)
+            sc = scan.json()
+            self.assertGreater(sc["total_tokens"], 0)
+            self.assertEqual(sc["items"][0]["bn_word"], "অজানাশব্দকমল")
+            self.assertEqual(sc["items"][0]["count"], 2)
+            rq = client.get("/api/review-queue").json()
+            self.assertNotIn("অজানাশব্দকমল", [x["bn_word"] for x in rq["items"]])
+
+            # Trigger review logging via /api/translate then test DELETE /api/review-queue
+            client.post("/api/translate", json={"text": "অজানাশব্দকমল"})
+            rq2 = client.get("/api/review-queue").json()
+            self.assertIn("অজানাশব্দকমল", [x["bn_word"] for x in rq2["items"]])
+            self.assertEqual(client.delete("/api/review-queue/অজানাশব্দকমল").status_code, 200)
+            self.assertEqual(client.delete("/api/review-queue").status_code, 200)
+
+            # Settings SSRF rejection & secret masking
+            ssrf = client.put(
+                "/api/settings",
+                json={"ai_base_url": "http://169.254.169.254/latest/meta-data"},
+            )
+            self.assertEqual(ssrf.status_code, 400)
+
+            ok_set = client.put(
+                "/api/settings",
+                json={
+                    "ai_api_key": "nvapi-super-secret-7777",
+                    "ai_trigger_mode": "manual",
+                },
+            )
+            self.assertEqual(ok_set.status_code, 200)
+            self.assertNotIn("nvapi-super-secret-7777", ok_set.text)
+            self.assertNotIn("ai_api_key", ok_set.json()["settings"])
+            self.assertTrue(ok_set.json()["settings"]["api_key_configured"])
+
+            got_set = client.get("/api/settings")
+            self.assertEqual(got_set.status_code, 200)
+            self.assertNotIn("nvapi-super-secret-7777", got_set.text)
+            self.assertEqual(got_set.json()["settings"]["ai_trigger_mode"], "manual")
+
+            # AI models & test endpoints never leak api_key
+            with patch(
+                "ai_nim.fetch_available_models",
+                return_value=[{"id": "nvidia/llama-3.3-nemotron-super-49b-v1", "owned_by": "nvidia"}],
+            ):
+                models_res = client.get("/api/ai/models")
+                self.assertEqual(models_res.status_code, 200)
+                self.assertEqual(len(models_res.json()["models"]), 1)
+                self.assertNotIn("nvapi-super-secret-7777", models_res.text)
+
+                test_res = client.post("/api/ai/test", json={})
+                self.assertEqual(test_res.status_code, 200)
+                self.assertTrue(test_res.json()["ok"])
+                self.assertTrue(test_res.json()["model_found"])
+                self.assertNotIn("nvapi-super-secret-7777", test_res.text)
+
+            # Sync diff & exports
+            diff = client.get("/api/sync/diff")
+            self.assertEqual(diff.status_code, 200)
+            self.assertIn("টেস্টএক্স", [x["bn_word"] for x in diff.json()["lexicon"]["added"]])
+            for target in ("lexicon", "custom", "affixes", "golden"):
+                exp = client.get("/api/sync/export", params={"target": target})
+                self.assertEqual(exp.status_code, 200, f"Export failed for {target}")
+            self.assertEqual(client.get("/api/sync/export", params={"target": "bogus"}).status_code, 400)
+
+            # Overlay assets served locally & traversal guard on /assets
+            ov_js = client.get("/wiki-overlay.js")
+            self.assertEqual(ov_js.status_code, 200)
+            ov_css = client.get("/wiki-overlay.css")
+            self.assertEqual(ov_css.status_code, 200)
+            traversal = client.get("/assets/%2e%2e/%2e%2e/web_app.py")
+            self.assertIn(traversal.status_code, (400, 404))
+
+
 if __name__ == "__main__":
     unittest.main()
