@@ -389,7 +389,7 @@ class TestWorkbenchTables(unittest.TestCase):
             defaults = self.db.get_workbench_settings(include_secret=False)
             self.assertEqual(defaults["ai_trigger_mode"], "auto")
             self.assertEqual(defaults["ai_base_url"], "https://integrate.api.nvidia.com/v1")
-            self.assertEqual(defaults["ai_model"], "nvidia/llama-3.3-nemotron-super-49b-v1")
+            self.assertEqual(defaults["ai_model"], "nvidia/nemotron-3.5-lightning-30b-a3b")
             self.assertTrue(defaults["ai_few_shot_enabled"])
             self.assertEqual(defaults["ai_few_shot_count"], 12)
             self.assertEqual(defaults["orthography_style_guide"], DEFAULT_ORTHOGRAPHY_STYLE_GUIDE)
@@ -1324,7 +1324,12 @@ class TestAINimClient(unittest.TestCase):
         self.assertGreater(connect_t, 0.0)
         self.assertGreater(read_t, 0.0)
         self.assertLessEqual(connect_t, 5.0)
-        self.assertLessEqual(connect_t + read_t, 25.0)
+        self.assertLessEqual(connect_t + read_t, 45.0)
+        self.assertEqual(call_kwargs["json"]["max_tokens"], 4096)
+        self.assertEqual(
+            call_kwargs["json"].get("chat_template_kwargs"),
+            {"enable_thinking": False},
+        )
         sent_messages = call_kwargs["json"]["messages"]
         combined_text = "\n".join(m["content"] for m in sent_messages)
         self.assertIn("CUSTOM_STYLE_RULE_XYZ", combined_text)
@@ -1348,6 +1353,188 @@ class TestAINimClient(unittest.TestCase):
                     model="nvidia/llama-3.3-nemotron-super-49b-v1",
                 )
             mock_post_blocked.assert_not_called()
+
+    def test_fetch_available_models_filters_non_chat_models(self) -> None:
+        from unittest.mock import MagicMock
+        from ai_nim import fetch_available_models
+
+        ok_resp = MagicMock()
+        ok_resp.status_code = 200
+        ok_resp.json.return_value = {
+            "data": [
+                {"id": "nvidia/nemotron-3.5-embed-8b", "owned_by": "nvidia"},
+                {"id": "nvidia/llama-3.1-nemotron-safety-guard-8b-v3", "owned_by": "nvidia"},
+                {"id": "nvidia/nemotron-3.5-decision-8b", "owned_by": "nvidia"},
+                {"id": "nvidia/nemotron-3.5-lightning-30b-a3b", "owned_by": "nvidia"},
+                {"id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "owned_by": "nvidia"},
+                {"id": "nvidia/nvclip", "owned_by": "nvidia"},
+                {"id": "nvidia/ai-synthetic-video-detector", "owned_by": "nvidia"},
+                {"id": "fastino/gliner2-pii", "owned_by": "fastino"},
+                {"id": "google/gemma-3-12b-it", "owned_by": "google"},
+            ]
+        }
+
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.get", return_value=ok_resp):
+            chat_models = fetch_available_models(
+                base_url="https://integrate.api.nvidia.com/v1",
+                api_key="nvapi-test-secret",
+            )
+            all_models = fetch_available_models(
+                base_url="https://integrate.api.nvidia.com/v1",
+                api_key="nvapi-test-secret",
+                chat_only=False,
+            )
+
+        self.assertEqual(
+            [m["id"] for m in chat_models],
+            [
+                "nvidia/nemotron-3.5-lightning-30b-a3b",
+                "nvidia/nemotron-3.5-super-vl-120b-a12b",
+                "google/gemma-3-12b-it",
+            ],
+        )
+        self.assertEqual(len(all_models), 9)
+
+    def test_suggest_transliteration_handles_reasoning_models_and_fallbacks(self) -> None:
+        from unittest.mock import MagicMock
+        from db import CorrectionNote
+        from ai_nim import AIProviderError, probe_chat_model, suggest_transliteration
+
+        note = CorrectionNote(
+            id=1,
+            bn_word="ছিল",
+            current_pa_clean="چھیل",
+            current_pa_vocalized="چھِیل",
+            source_layer="g2p_fallback",
+            ipa_guess="tʃʰil",
+            context_sentence="রক্ষা করা ফরজ ছিল",
+            source_page="translator",
+            error_type="wrong_vowel",
+            note="Add final o vowel",
+            flagged_by="reviewer@example.com",
+            flag_count=1,
+            status="open",
+        )
+        valid_json = (
+            '{"save_mode":"word","pa_clean":"چھیلو","pa_vocalized":"چھِیلو",'
+            '"ipa":"tʃʰilo","origin":"bengali","category":"native","confidence":0.95,'
+            '"reasoning":"Final /o/ rendered with و"}'
+        )
+
+        # 1) NIM model that rejects chat_template_kwargs (HTTP 400) retries with plain OpenAI payload
+        bad_400 = MagicMock()
+        bad_400.status_code = 400
+        bad_400.text = "unknown field chat_template_kwargs"
+        ok_multimodal = MagicMock()
+        ok_multimodal.status_code = 200
+        ok_multimodal.json.return_value = {
+            "choices": [
+                {
+                    "finish_reason": "stop",
+                    "message": {
+                        "content": [{"type": "text", "text": valid_json}],
+                    },
+                }
+            ]
+        }
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.post", side_effect=[bad_400, ok_multimodal]) as mock_post:
+            res = suggest_transliteration(
+                note=note,
+                style_guide="guide",
+                few_shot_entries=[],
+                prefixes=[],
+                suffixes=[],
+                base_url="https://integrate.api.nvidia.com/v1",
+                api_key="nvapi-test",
+                model="google/gemma-3-12b-it",
+            )
+        self.assertEqual(res["pa_clean"], "چھیلو")
+        self.assertEqual(mock_post.call_count, 2)
+        self.assertIn("chat_template_kwargs", mock_post.call_args_list[0].kwargs["json"])
+        self.assertNotIn("chat_template_kwargs", mock_post.call_args_list[1].kwargs["json"])
+
+        # 2) Non-NIM reasoning model hitting finish_reason=length with content=null retries with enable_thinking=False
+        truncated_reasoning = MagicMock()
+        truncated_reasoning.status_code = 200
+        truncated_reasoning.json.return_value = {
+            "choices": [
+                {
+                    "finish_reason": "length",
+                    "message": {
+                        "content": None,
+                        "reasoning_content": "Thinking deeply about Bengali final o...",
+                    },
+                }
+            ]
+        }
+        ok_retry = MagicMock()
+        ok_retry.status_code = 200
+        ok_retry.json.return_value = {
+            "choices": [{"finish_reason": "stop", "message": {"content": valid_json}}]
+        }
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.post", side_effect=[truncated_reasoning, ok_retry]) as mock_retry_post:
+            res2 = suggest_transliteration(
+                note=note,
+                style_guide="guide",
+                few_shot_entries=[],
+                prefixes=[],
+                suffixes=[],
+                base_url="https://other-provider.example.com/v1",
+                api_key="other-secret",
+                model="custom/reasoning-model",
+            )
+        self.assertEqual(res2["pa_clean"], "چھیلو")
+        self.assertEqual(mock_retry_post.call_count, 2)
+        self.assertNotIn("chat_template_kwargs", mock_retry_post.call_args_list[0].kwargs["json"])
+        self.assertEqual(
+            mock_retry_post.call_args_list[1].kwargs["json"].get("chat_template_kwargs"),
+            {"enable_thinking": False},
+        )
+
+        # 3) If reasoning still exhausts tokens on NIM, raise actionable diagnostic (not generic missing content)
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.post", return_value=truncated_reasoning):
+            with self.assertRaises(AIProviderError) as err_ctx:
+                suggest_transliteration(
+                    note=note,
+                    style_guide="guide",
+                    few_shot_entries=[],
+                    prefixes=[],
+                    suffixes=[],
+                    base_url="https://integrate.api.nvidia.com/v1",
+                    api_key="nvapi-test",
+                    model="nvidia/nemotron-3.5-super-vl-120b-a12b",
+                )
+        self.assertIn("reasoning", str(err_ctx.exception).lower())
+        self.assertIn("finish_reason=length", str(err_ctx.exception))
+
+        # 4) probe_chat_model verifies chat completions and fails cleanly on empty content
+        probe_ok = MagicMock()
+        probe_ok.status_code = 200
+        probe_ok.json.return_value = {
+            "choices": [{"finish_reason": "stop", "message": {"content": "OK"}}]
+        }
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.post", return_value=probe_ok):
+            self.assertEqual(
+                probe_chat_model(
+                    base_url="https://integrate.api.nvidia.com/v1",
+                    api_key="nvapi-test",
+                    model="nvidia/nemotron-3.5-lightning-30b-a3b",
+                ),
+                "OK",
+            )
+        with patch("ai_nim.socket.getaddrinfo", return_value=self._mock_addrinfo("93.184.216.34")), \
+             patch("ai_nim.requests.post", return_value=truncated_reasoning):
+            with self.assertRaises(AIProviderError):
+                probe_chat_model(
+                    base_url="https://integrate.api.nvidia.com/v1",
+                    api_key="nvapi-test",
+                    model="nvidia/nemotron-3.5-super-vl-120b-a12b",
+                )
 
 
 class TestInteractiveWikiMarkup(unittest.TestCase):
@@ -2041,12 +2228,27 @@ class TestWorkbenchAPI(unittest.TestCase):
             # AI models & test endpoints never leak api_key
             with patch(
                 "ai_nim.fetch_available_models",
-                return_value=[{"id": "nvidia/llama-3.3-nemotron-super-49b-v1", "owned_by": "nvidia"}],
+                return_value=[{"id": "nvidia/nemotron-3.5-lightning-30b-a3b", "owned_by": "nvidia"}],
             ):
                 models_res = client.get("/api/ai/models")
                 self.assertEqual(models_res.status_code, 200)
                 self.assertEqual(len(models_res.json()["models"]), 1)
                 self.assertNotIn("nvapi-super-secret-7777", models_res.text)
+
+                post_models_res = client.post("/api/ai/models", json={})
+                self.assertEqual(post_models_res.status_code, 200)
+                self.assertEqual(len(post_models_res.json()["models"]), 1)
+
+                # POST /api/ai/models refuses to forward stored key to a different base_url
+                with patch(
+                    "ai_nim.validate_ai_base_url",
+                    side_effect=lambda u, **kw: u.rstrip("/"),
+                ):
+                    models_exfil = client.post(
+                        "/api/ai/models",
+                        json={"base_url": "https://evil.example.com/v1"},
+                    )
+                    self.assertEqual(models_exfil.status_code, 400)
 
                 test_res = client.post("/api/ai/test", json={})
                 self.assertEqual(test_res.status_code, 200)
@@ -2054,10 +2256,26 @@ class TestWorkbenchAPI(unittest.TestCase):
                 self.assertTrue(test_res.json()["model_found"])
                 self.assertNotIn("nvapi-super-secret-7777", test_res.text)
 
-            # POST /api/ai/test requires write access (403 in read-only mode)
+                with patch("ai_nim.probe_chat_model", return_value="OK"):
+                    chat_test_ok = client.post("/api/ai/test", json={"verify_chat": True})
+                    self.assertEqual(chat_test_ok.status_code, 200)
+                    self.assertTrue(chat_test_ok.json()["ok"])
+                    self.assertTrue(chat_test_ok.json()["chat_ok"])
+
+                from ai_nim import AIProviderError
+                with patch("ai_nim.probe_chat_model", side_effect=AIProviderError("not a chat model")):
+                    chat_test_fail = client.post("/api/ai/test", json={"verify_chat": True})
+                    self.assertEqual(chat_test_fail.status_code, 200)
+                    self.assertFalse(chat_test_fail.json()["ok"])
+                    self.assertFalse(chat_test_fail.json()["chat_ok"])
+                    self.assertIn("not a chat model", chat_test_fail.json()["chat_error"])
+
+            # POST /api/ai/test and POST /api/ai/models require write access (403 in read-only mode)
             with self._make_client(read_only=True) as ro_client:
                 ro_test = ro_client.post("/api/ai/test", json={})
                 self.assertEqual(ro_test.status_code, 403)
+                ro_models = ro_client.post("/api/ai/models", json={})
+                self.assertEqual(ro_models.status_code, 403)
 
             # Sync diff & exports
             diff = client.get("/api/sync/diff")

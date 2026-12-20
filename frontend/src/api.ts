@@ -1,5 +1,6 @@
 import type {
   AIModelInfo,
+  AIModelsRequest,
   AITestRequest,
   AITestResponse,
   ExceptionUpsertRequest,
@@ -281,6 +282,11 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   listAiModels: () => request<{ models: AIModelInfo[] }>("/api/ai/models"),
+  fetchAiModels: (payload: AIModelsRequest = {}) =>
+    request<{ models: AIModelInfo[] }>("/api/ai/models", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   testAi: (payload: AITestRequest = {}) =>
     request<AITestResponse>("/api/ai/test", {
       method: "POST",

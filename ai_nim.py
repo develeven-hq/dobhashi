@@ -21,13 +21,27 @@ from urllib.parse import urlparse
 
 import requests
 
-from db import CorrectionNote, LexiconEntry, PrefixRule, SuffixRule
+from db import (
+    CorrectionNote,
+    LexiconEntry,
+    PrefixRule,
+    SuffixRule,
+    is_default_ai_base_url,
+)
 from g2p import canonicalize_bn_variants, normalize_bengali
 
-_MAX_TIMEOUT_SECONDS = 25.0
+_MAX_TIMEOUT_SECONDS = 45.0
 _RETRY_BACKOFF_SECONDS = 0.8
 _MIN_RETRY_REMAINING_SECONDS = 0.1
 _EXPLICIT_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+_NON_CHAT_MODEL_RE = re.compile(
+    r"(?:^|[/\-_])("
+    r"embed(?:ding|qa)?|nvclip|rerank(?:er)?|safety[-_]?guard|nemoguard|"
+    r"video[-_]?detector|gliner\d*|pii|calibration|decider|decision|"
+    r"whisper|tts|asr|flux|sdxl|stable[-_]?diffusion"
+    r")(?:$|[/\-_0-9])",
+    re.IGNORECASE,
+)
 _VALID_SAVE_MODES = frozenset({"root", "word"})
 _REQUIRED_KEYS = ("pa_clean", "save_mode", "origin", "category", "confidence")
 _OPTIONAL_STR_KEYS = (
@@ -241,17 +255,25 @@ def _request_with_retry(
     raise AIProviderError("AI provider request failed after retry.")
 
 
+def _is_non_chat_model(model_id: str) -> bool:
+    """Return True for embedding, guard, detector, reranker, or media-only model IDs."""
+    return bool(_NON_CHAT_MODEL_RE.search(model_id or ""))
+
+
 def fetch_available_models(
     *,
     base_url: str,
     api_key: str,
     timeout: float = 15.0,
     allow_localhost: bool = False,
+    chat_only: bool = True,
 ) -> list[dict[str, str]]:
     """Fetch available models from an OpenAI-compatible ``/models`` endpoint.
 
-    Pins model IDs containing ``nemotron`` first, sorted alphabetically within
-    each group.
+    When ``chat_only=True`` (default), filters out obvious non-chat models
+    (embeddings, safety guards, video detectors, CLIP, rerankers, etc.) unless
+    filtering would remove every single model. Pins chat Nemotron models first,
+    sorted alphabetically within each group.
     """
     validated_url = validate_ai_base_url(base_url, allow_localhost=allow_localhost)
     key = _require_api_key(api_key)
@@ -287,6 +309,11 @@ def fetch_available_models(
         seen.add(model_id)
         owned_by = str(item.get("owned_by") or "").strip()
         models.append({"id": model_id, "owned_by": owned_by})
+
+    if chat_only:
+        filtered = [m for m in models if not _is_non_chat_model(m["id"])]
+        if filtered:
+            models = filtered
 
     models.sort(key=lambda m: (0 if "nemotron" in m["id"].lower() else 1, m["id"].lower()))
     return models
@@ -491,7 +518,8 @@ def _build_suggestion_messages(
         "You are an expert Dobhashi (Bengali-to-Perso-Arabic / Urdu-Shahmukhi Unicode) "
         "orthographer and lexicographer. Follow the orthography style guide strictly.\n\n"
         f"{(style_guide or '').strip()}\n\n"
-        "Respond with ONLY a single JSON object (no surrounding prose) containing:\n"
+        "Keep any internal reasoning very brief, then respond with ONLY a single JSON object "
+        "(no surrounding prose) containing:\n"
         '- "save_mode": "root" (when saving a reusable stem/root is best) or "word" (exact surface form)\n'
         '- "pa_clean": unvocalized Perso-Arabic spelling\n'
         '- "pa_vocalized": fully vocalized Perso-Arabic spelling with diacritics\n'
@@ -537,6 +565,180 @@ def _build_suggestion_messages(
     ]
 
 
+def _coerce_message_text(raw_content: Any) -> str:
+    """Normalize string or OpenAI-style multimodal content-block lists into plain text."""
+    if isinstance(raw_content, str):
+        return raw_content.strip()
+    if isinstance(raw_content, list):
+        parts: list[str] = []
+        for item in raw_content:
+            if isinstance(item, str) and item.strip():
+                parts.append(item.strip())
+            elif isinstance(item, dict):
+                text_val = item.get("text")
+                if isinstance(text_val, str) and text_val.strip():
+                    parts.append(text_val.strip())
+                elif isinstance(text_val, dict) and isinstance(text_val.get("value"), str):
+                    val = text_val["value"].strip()
+                    if val:
+                        parts.append(val)
+        return "\n".join(parts).strip()
+    return ""
+
+
+def _extract_choice_fields(payload: Any) -> tuple[str, str, str, str]:
+    """Return ``(content_text, reasoning_text, refusal_text, finish_reason)`` from a chat payload."""
+    choices = payload.get("choices") if isinstance(payload, dict) else None
+    if not isinstance(choices, list) or not choices:
+        raise AIProviderError("AI provider response is missing 'choices'.")
+    choice = choices[0] if isinstance(choices[0], dict) else {}
+    finish_reason = str(choice.get("finish_reason") or "").strip().lower()
+    message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
+
+    content_text = _coerce_message_text(message.get("content"))
+    reasoning_text = _coerce_message_text(
+        message.get("reasoning_content")
+        if message.get("reasoning_content") is not None
+        else message.get("reasoning")
+    )
+    refusal_text = _coerce_message_text(message.get("refusal"))
+    return content_text, reasoning_text, refusal_text, finish_reason
+
+
+def _post_chat_completion(
+    *,
+    validated_url: str,
+    api_key: str,
+    model_id: str,
+    messages: list[dict[str, str]],
+    temperature: float,
+    max_tokens: int,
+    timeout: float,
+    disable_thinking: bool,
+) -> dict[str, Any]:
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    base_payload: dict[str, Any] = {
+        "model": model_id,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    payload = dict(base_payload)
+    if disable_thinking:
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
+
+    deadline = time.monotonic() + _effective_budget(timeout)
+    try:
+        response = _request_with_retry(
+            "POST",
+            f"{validated_url}/chat/completions",
+            headers=headers,
+            api_key=api_key,
+            timeout=max(0.1, deadline - time.monotonic()),
+            json_payload=payload,
+        )
+    except AIProviderError as exc:
+        # Some models/gateways reject vendor-specific chat_template_kwargs with HTTP 400/422.
+        err_str = str(exc)
+        remaining = deadline - time.monotonic()
+        if (
+            disable_thinking
+            and ("HTTP 400" in err_str or "HTTP 422" in err_str)
+            and remaining > 1.0
+        ):
+            response = _request_with_retry(
+                "POST",
+                f"{validated_url}/chat/completions",
+                headers=headers,
+                api_key=api_key,
+                timeout=remaining,
+                json_payload=base_payload,
+            )
+        else:
+            raise
+
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise AIProviderError("AI provider returned invalid JSON response.") from exc
+    if not isinstance(data, dict):
+        raise AIProviderError("AI provider returned a non-object JSON response.")
+    return data
+
+
+def probe_chat_model(
+    *,
+    base_url: str,
+    api_key: str,
+    model: str,
+    timeout: float = 20.0,
+    allow_localhost: bool = False,
+) -> str:
+    """Verify that ``model`` responds to a minimal ``/chat/completions`` request."""
+    validated_url = validate_ai_base_url(base_url, allow_localhost=allow_localhost)
+    key = _require_api_key(api_key)
+    model_id = (model or "").strip()
+    if not model_id:
+        raise AIProviderError("AI model ID is not configured.")
+
+    prefer_no_thinking = is_default_ai_base_url(validated_url)
+    messages = [{"role": "user", "content": "Reply with the single word OK."}]
+    deadline = time.monotonic() + _effective_budget(timeout)
+
+    data = _post_chat_completion(
+        validated_url=validated_url,
+        api_key=key,
+        model_id=model_id,
+        messages=messages,
+        temperature=0.0,
+        max_tokens=128,
+        timeout=max(0.1, deadline - time.monotonic()),
+        disable_thinking=prefer_no_thinking,
+    )
+    content, reasoning, refusal, finish_reason = _extract_choice_fields(data)
+    if content:
+        cleaned = _THINK_BLOCK_RE.sub("", content).strip()
+        if cleaned:
+            return cleaned[:120]
+    if refusal:
+        raise AIProviderError(f"AI model refused the test prompt: {refusal[:160]}")
+
+    # Retry once with thinking disabled if a reasoning model consumed max_tokens on thinking.
+    remaining = deadline - time.monotonic()
+    if not prefer_no_thinking and reasoning and finish_reason == "length" and remaining > 2.0:
+        data = _post_chat_completion(
+            validated_url=validated_url,
+            api_key=key,
+            model_id=model_id,
+            messages=messages,
+            temperature=0.0,
+            max_tokens=128,
+            timeout=remaining,
+            disable_thinking=True,
+        )
+        content, reasoning, refusal, finish_reason = _extract_choice_fields(data)
+        if content:
+            cleaned = _THINK_BLOCK_RE.sub("", content).strip()
+            if cleaned:
+                return cleaned[:120]
+
+    if reasoning:
+        raise AIProviderError(
+            "Selected model spent its token budget on internal reasoning without returning a final "
+            f"message (finish_reason={finish_reason or 'unknown'}). Try a faster chat model like "
+            "nvidia/nemotron-3.5-lightning-30b-a3b."
+        )
+    suffix = f" (finish_reason={finish_reason})" if finish_reason else ""
+    raise AIProviderError(
+        f"Selected model did not return assistant chat content{suffix}. "
+        "Verify that it is a chat-completion model (not an embedding or guard model)."
+    )
+
+
 def suggest_transliteration(
     *,
     note: CorrectionNote,
@@ -547,7 +749,7 @@ def suggest_transliteration(
     base_url: str,
     api_key: str,
     model: str,
-    timeout: float = 25.0,
+    timeout: float = 40.0,
     allow_localhost: bool = False,
 ) -> dict[str, Any]:
     """Request a structured transliteration suggestion from an OpenAI-compatible NIM API."""
@@ -565,35 +767,63 @@ def suggest_transliteration(
         suffixes=suffixes,
     )
 
-    response = _request_with_retry(
-        "POST",
-        f"{validated_url}/chat/completions",
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
+    deadline = time.monotonic() + _effective_budget(timeout)
+    prefer_no_thinking = is_default_ai_base_url(validated_url)
+
+    payload = _post_chat_completion(
+        validated_url=validated_url,
         api_key=key,
-        timeout=timeout,
-        json_payload={
-            "model": model_id,
-            "messages": messages,
-            "temperature": 0.1,
-            "max_tokens": 2048,
-        },
+        model_id=model_id,
+        messages=messages,
+        temperature=0.1,
+        max_tokens=4096,
+        timeout=max(0.1, deadline - time.monotonic()),
+        disable_thinking=prefer_no_thinking,
     )
 
-    try:
-        payload = response.json()
-    except ValueError as exc:
-        raise AIProviderError("AI provider returned invalid JSON response.") from exc
+    content, reasoning, refusal, finish_reason = _extract_choice_fields(payload)
 
-    choices = payload.get("choices") if isinstance(payload, dict) else None
-    if not isinstance(choices, list) or not choices:
-        raise AIProviderError("AI provider response is missing 'choices'.")
-    message = choices[0].get("message") if isinstance(choices[0], dict) else None
-    content = message.get("content") if isinstance(message, dict) else None
-    if not isinstance(content, str) or not content.strip():
-        raise AIProviderError("AI provider response is missing assistant message content.")
+    # If a non-NIM reasoning model exhausted max_tokens inside reasoning_content, retry once
+    # with thinking disabled when sufficient time budget remains.
+    remaining = deadline - time.monotonic()
+    if not content and not prefer_no_thinking and reasoning and finish_reason == "length" and remaining > 3.0:
+        try:
+            retry_payload = _post_chat_completion(
+                validated_url=validated_url,
+                api_key=key,
+                model_id=model_id,
+                messages=messages,
+                temperature=0.1,
+                max_tokens=4096,
+                timeout=remaining,
+                disable_thinking=True,
+            )
+            content, reasoning, refusal, finish_reason = _extract_choice_fields(retry_payload)
+        except AIProviderError:
+            pass
 
-    return parse_nim_json_response(content)
+    if content:
+        return parse_nim_json_response(content)
+
+    # Some OpenAI-compatible reasoning backends misplace the final JSON inside reasoning_content.
+    if reasoning and finish_reason != "length":
+        try:
+            return parse_nim_json_response(reasoning)
+        except AIProviderError:
+            pass
+
+    if refusal:
+        raise AIProviderError(f"AI model refused the request: {refusal[:180]}")
+
+    if reasoning:
+        raise AIProviderError(
+            "AI model exhausted its output token limit while reasoning without producing a final "
+            f"JSON answer (finish_reason={finish_reason or 'unknown'}). "
+            "Switch to a faster chat model such as nvidia/nemotron-3.5-lightning-30b-a3b."
+        )
+
+    suffix = f" (finish_reason={finish_reason})" if finish_reason else ""
+    raise AIProviderError(
+        f"AI provider response is missing assistant message content{suffix}. "
+        "Confirm the selected model supports chat completions."
+    )

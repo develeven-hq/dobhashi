@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import type {
   AIModelInfo,
@@ -35,10 +35,14 @@ interface TestResultState {
   model: string;
   modelFound?: boolean;
   modelsCount?: number;
+  chatOk?: boolean;
+  chatReply?: string;
+  chatError?: string;
   error?: string;
 }
 
 const DEFAULT_AI_BASE_URL = "https://integrate.api.nvidia.com/v1";
+const DEFAULT_AI_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
 function normalizeUrlForCompare(raw: string): string {
   return raw.trim().replace(/\/+$/, "").toLowerCase();
@@ -81,15 +85,17 @@ export function SettingsTab({
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<TestResultState | null>(null);
   const [saveError, setSaveError] = useState("");
+  const userEditedRef = useRef(false);
 
   const hydrateFromSettings = useCallback((s: WorkbenchSettings) => {
     setLoadedSettings(s);
     setTriggerMode(s.ai_trigger_mode === "manual" ? "manual" : "auto");
-    setBaseUrl(s.ai_base_url || "");
+    setBaseUrl(s.ai_base_url || DEFAULT_AI_BASE_URL);
     setModel(s.ai_model || "");
     setFewShotEnabled(Boolean(s.ai_few_shot_enabled));
     setFewShotCount(Math.min(24, Math.max(0, Number(s.ai_few_shot_count ?? 12))));
     setStyleGuide(s.orthography_style_guide || DEFAULT_STYLE_GUIDE);
+    userEditedRef.current = false;
   }, []);
 
   useEffect(() => {
@@ -101,7 +107,11 @@ export function SettingsTab({
           api.health().catch(() => null),
         ]);
         if (!active) return;
-        hydrateFromSettings(settingsRes.settings);
+        if (!userEditedRef.current) {
+          hydrateFromSettings(settingsRes.settings);
+        } else {
+          setLoadedSettings(settingsRes.settings);
+        }
         onSettingsChanged(settingsRes.settings);
         if (healthRes) setHealth(healthRes);
       } catch (err: unknown) {
@@ -118,6 +128,35 @@ export function SettingsTab({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const isDirty = useMemo(() => {
+    if (!loadedSettings) return false;
+    const savedMode: AiTriggerMode =
+      loadedSettings.ai_trigger_mode === "manual" ? "manual" : "auto";
+    const savedFewShotCount = Math.min(
+      24,
+      Math.max(0, Number(loadedSettings.ai_few_shot_count ?? 12)),
+    );
+    return (
+      triggerMode !== savedMode ||
+      normalizeUrlForCompare(baseUrl) !==
+        normalizeUrlForCompare(loadedSettings.ai_base_url || DEFAULT_AI_BASE_URL) ||
+      model.trim() !== (loadedSettings.ai_model || "").trim() ||
+      fewShotEnabled !== Boolean(loadedSettings.ai_few_shot_enabled) ||
+      fewShotCount !== savedFewShotCount ||
+      styleGuide !== (loadedSettings.orthography_style_guide || DEFAULT_STYLE_GUIDE) ||
+      apiKeyInput.trim().length > 0
+    );
+  }, [
+    loadedSettings,
+    triggerMode,
+    baseUrl,
+    model,
+    fewShotEnabled,
+    fewShotCount,
+    styleGuide,
+    apiKeyInput,
+  ]);
 
   const filteredModels = useMemo(() => {
     const q = modelFilter.trim().toLowerCase();
@@ -215,9 +254,14 @@ export function SettingsTab({
     setModelsLoading(true);
     setModelsError("");
     try {
-      const res = await api.listAiModels();
+      const res = writesEnabled
+        ? await api.fetchAiModels({
+            base_url: baseUrl.trim() || undefined,
+            api_key: apiKeyInput.trim() || undefined,
+          })
+        : await api.listAiModels();
       setModels(res.models);
-      onToast(`Loaded ${res.models.length} models`, "info");
+      onToast(`Loaded ${res.models.length} chat models`, "info");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to fetch models.";
       setModelsError(msg);
@@ -237,6 +281,7 @@ export function SettingsTab({
         base_url: baseUrl.trim() || undefined,
         api_key: apiKeyInput.trim() || undefined,
         model: model.trim() || undefined,
+        verify_chat: true,
       });
       const latencyMs = Math.round(performance.now() - start);
       setTestResult({
@@ -245,8 +290,16 @@ export function SettingsTab({
         model: res.model,
         modelFound: res.model_found,
         modelsCount: res.models_count,
+        chatOk: res.chat_ok,
+        chatReply: res.chat_reply,
+        chatError: res.chat_error,
+        error: res.ok ? undefined : res.chat_error || "Chat completion probe failed.",
       });
-      onToast(`AI connection OK (${latencyMs} ms)`, "success");
+      if (res.ok) {
+        onToast(`AI connection & chat probe OK (${latencyMs} ms)`, "success");
+      } else {
+        onToast(res.chat_error || "Selected model failed chat completion test.", "error");
+      }
     } catch (err: unknown) {
       const latencyMs = Math.round(performance.now() - start);
       const msg = err instanceof Error ? err.message : "AI connection test failed.";
@@ -263,6 +316,7 @@ export function SettingsTab({
   };
 
   const handleResetStyleGuide = () => {
+    userEditedRef.current = true;
     setStyleGuide(DEFAULT_STYLE_GUIDE);
     onToast("Style guide reset to default (click Save Settings to persist)", "info");
   };
@@ -290,6 +344,38 @@ export function SettingsTab({
 
       {saveError && <div className="popover-error">{saveError}</div>}
 
+      {writesEnabled && isDirty && (
+        <div className="settings-unsaved-bar" role="status">
+          <span>
+            You have <strong>unsaved changes</strong> (active model:{" "}
+            <code>{model.trim() || "(none)"}</code>). Save before switching tabs.
+          </span>
+          <div className="settings-unsaved-actions">
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={saving}
+              onClick={() => {
+                if (loadedSettings) {
+                  hydrateFromSettings(loadedSettings);
+                  setApiKeyInput("");
+                  setSaveError("");
+                }
+              }}
+            >
+              Discard
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary btn-sm"
+              disabled={saving}
+            >
+              {saving ? "Saving…" : "Save Settings"}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="split-grid">
         {/* AI Provider & Credentials */}
         <div className="card">
@@ -316,7 +402,10 @@ export function SettingsTab({
                   type="button"
                   disabled={!writesEnabled}
                   className={triggerMode === "auto" ? "active" : ""}
-                  onClick={() => setTriggerMode("auto")}
+                  onClick={() => {
+                    userEditedRef.current = true;
+                    setTriggerMode("auto");
+                  }}
                 >
                   Auto on flag
                 </button>
@@ -324,7 +413,10 @@ export function SettingsTab({
                   type="button"
                   disabled={!writesEnabled}
                   className={triggerMode === "manual" ? "active" : ""}
-                  onClick={() => setTriggerMode("manual")}
+                  onClick={() => {
+                    userEditedRef.current = true;
+                    setTriggerMode("manual");
+                  }}
                 >
                   On-demand
                 </button>
@@ -345,7 +437,13 @@ export function SettingsTab({
                 disabled={!writesEnabled}
                 placeholder="https://integrate.api.nvidia.com/v1"
                 value={baseUrl}
-                onChange={(ev) => setBaseUrl(ev.target.value)}
+                onChange={(ev) => {
+                  userEditedRef.current = true;
+                  setBaseUrl(ev.target.value);
+                  setModels([]);
+                  setModelsError("");
+                  setTestResult(null);
+                }}
               />
               {urlChangeRequiresNewKey && (
                 <div className="popover-readonly-note">
@@ -378,7 +476,10 @@ export function SettingsTab({
                     : "Enter provider API key"
                 }
                 value={apiKeyInput}
-                onChange={(ev) => setApiKeyInput(ev.target.value)}
+                onChange={(ev) => {
+                  userEditedRef.current = true;
+                  setApiKeyInput(ev.target.value);
+                }}
               />
               {loadedSettings?.api_key_decrypt_error && (
                 <div className="popover-error">
@@ -413,6 +514,13 @@ export function SettingsTab({
               >
                 {testing ? "Testing…" : "Test AI Connection"}
               </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={!writesEnabled || saving || !isDirty}
+              >
+                {saving ? "Saving…" : "Save Settings"}
+              </button>
             </div>
 
             {testResult && (
@@ -421,18 +529,31 @@ export function SettingsTab({
                 role="status"
               >
                 <div className="settings-test-head">
-                  <strong>{testResult.ok ? "Connection OK" : "Connection Failed"}</strong>
+                  <strong>{testResult.ok ? "Connection & Model OK" : "Connection / Model Failed"}</strong>
                   <span className="cell-ipa">{testResult.latencyMs} ms</span>
                 </div>
-                {testResult.ok ? (
+                {testResult.modelsCount !== undefined && (
                   <div className="status-note">
-                    Discovered <strong>{testResult.modelsCount ?? 0}</strong> models · Selected
+                    Discovered <strong>{testResult.modelsCount}</strong> chat models · Selected
                     model{" "}
                     <code>{testResult.model || "(none)"}</code>:{" "}
                     <strong>{testResult.modelFound ? "found" : "not listed"}</strong>
+                    {testResult.chatOk && (
+                      <>
+                        {" "}· Chat probe: <strong>OK</strong>
+                      </>
+                    )}
                   </div>
-                ) : (
-                  <div className="status-note error">{testResult.error}</div>
+                )}
+                {!testResult.ok && (
+                  <div className="status-note error">
+                    {testResult.chatError || testResult.error}
+                  </div>
+                )}
+                {testResult.ok && isDirty && (
+                  <div className="status-note">
+                    Click <strong>Save Settings</strong> to apply this configuration to Notes &amp; Scanner.
+                  </div>
                 )}
               </div>
             )}
@@ -460,9 +581,12 @@ export function SettingsTab({
                 type="text"
                 className="input-mono"
                 disabled={!writesEnabled}
-                placeholder="nvidia/llama-3.3-nemotron-super-49b-v1"
+                placeholder={DEFAULT_AI_MODEL}
                 value={model}
-                onChange={(ev) => setModel(ev.target.value)}
+                onChange={(ev) => {
+                  userEditedRef.current = true;
+                  setModel(ev.target.value);
+                }}
               />
             </div>
 
@@ -482,8 +606,9 @@ export function SettingsTab({
 
             {models.length === 0 ? (
               <div className="settings-models-empty">
-                Click <strong>Fetch Models</strong> to load models from the saved provider (Nemotron
-                models are pinned at the top).
+                Click <strong>Fetch Models</strong> to load chat-capable models from the provider
+                above (Nemotron chat models are pinned at the top; embeddings &amp; guards are
+                filtered out).
               </div>
             ) : (
               <div className="settings-models-list" role="listbox" aria-label="Available AI models">
@@ -501,7 +626,11 @@ export function SettingsTab({
                         aria-selected={selected}
                         disabled={!writesEnabled}
                         className={`settings-model-option${selected ? " selected" : ""}`}
-                        onClick={() => setModel(item.id)}
+                        onClick={() => {
+                          userEditedRef.current = true;
+                          setModel(item.id);
+                          setTestResult(null);
+                        }}
                       >
                         <span className="settings-model-id">{item.id}</span>
                         <span className="settings-model-meta">
@@ -538,7 +667,10 @@ export function SettingsTab({
                 type="checkbox"
                 disabled={!writesEnabled}
                 checked={fewShotEnabled}
-                onChange={(ev) => setFewShotEnabled(ev.target.checked)}
+                onChange={(ev) => {
+                  userEditedRef.current = true;
+                  setFewShotEnabled(ev.target.checked);
+                }}
               />
               <span>Include few-shot lexicon examples in AI prompts</span>
             </label>
@@ -552,7 +684,10 @@ export function SettingsTab({
                 step={1}
                 disabled={!writesEnabled || !fewShotEnabled}
                 value={fewShotCount}
-                onChange={(ev) => setFewShotCount(Number(ev.target.value))}
+                onChange={(ev) => {
+                  userEditedRef.current = true;
+                  setFewShotCount(Number(ev.target.value));
+                }}
               />
             </label>
           </div>
@@ -565,7 +700,10 @@ export function SettingsTab({
               disabled={!writesEnabled}
               rows={10}
               value={styleGuide}
-              onChange={(ev) => setStyleGuide(ev.target.value)}
+              onChange={(ev) => {
+                userEditedRef.current = true;
+                setStyleGuide(ev.target.value);
+              }}
             />
           </div>
 

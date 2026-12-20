@@ -290,10 +290,17 @@ class SettingsUpdateRequest(BaseModel):
     clear_api_key: bool | None = None
 
 
+class AIModelsRequest(BaseModel):
+    base_url: str | None = Field(default=None, max_length=500)
+    api_key: str | None = Field(default=None, max_length=500)
+    include_non_chat: bool = False
+
+
 class AITestRequest(BaseModel):
     base_url: str | None = Field(default=None, max_length=500)
     api_key: str | None = Field(default=None, max_length=500)
     model: str | None = Field(default=None, max_length=200)
+    verify_chat: bool = False
 
 
 def _build_proxy_header(title: str, mode: str, font: str) -> str:
@@ -1366,31 +1373,14 @@ def create_app(
         updated = db.update_workbench_settings(updates, updated_by=user.email)
         return {"settings": updated}
 
-    @fastapi_app.get("/api/ai/models", dependencies=[Depends(require_api_user)])
-    def api_ai_models() -> dict[str, object]:
-        db = get_db()
-        settings = db.get_workbench_settings(include_secret=True)
-        try:
-            models = ai_nim.fetch_available_models(
-                base_url=str(settings.get("ai_base_url") or ""),
-                api_key=str(settings.get("ai_api_key") or ""),
-                allow_localhost=allow_localhost_ai,
-            )
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        except ai_nim.AIProviderError as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
-        return {"models": models}
-
-    @fastapi_app.post("/api/ai/test")
-    def api_ai_test(
-        payload: AITestRequest,
-        _user: CurrentUser = Depends(require_write_user),
-    ) -> dict[str, object]:
-        db = get_db()
-        settings = db.get_workbench_settings(include_secret=True)
+    def _resolve_ai_credentials(
+        settings: dict[str, Any],
+        *,
+        candidate_base_url: str,
+        supplied_key: str,
+        action_label: str,
+    ) -> tuple[str, str]:
         stored_base_url = str(settings.get("ai_base_url") or "").strip()
-        candidate_base_url = (payload.base_url or "").strip()
         raw_target_url = candidate_base_url or stored_base_url
         try:
             validated_url = ai_nim.validate_ai_base_url(
@@ -1400,7 +1390,6 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        supplied_key = (payload.api_key or "").strip()
         same_as_stored = (
             not candidate_base_url
             or (
@@ -1416,8 +1405,66 @@ def create_app(
         else:
             raise HTTPException(
                 status_code=400,
-                detail="An explicit api_key is required when testing a different AI base URL.",
+                detail=f"An explicit api_key is required when {action_label} a different AI base URL.",
             )
+        return validated_url, api_key
+
+    @fastapi_app.get("/api/ai/models", dependencies=[Depends(require_api_user)])
+    def api_ai_models(include_non_chat: bool = Query(default=False)) -> dict[str, object]:
+        db = get_db()
+        settings = db.get_workbench_settings(include_secret=True)
+        try:
+            models = ai_nim.fetch_available_models(
+                base_url=str(settings.get("ai_base_url") or ""),
+                api_key=str(settings.get("ai_api_key") or ""),
+                allow_localhost=allow_localhost_ai,
+                chat_only=not include_non_chat,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except ai_nim.AIProviderError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return {"models": models}
+
+    @fastapi_app.post("/api/ai/models")
+    def api_ai_models_post(
+        payload: AIModelsRequest,
+        _user: CurrentUser = Depends(require_write_user),
+    ) -> dict[str, object]:
+        db = get_db()
+        settings = db.get_workbench_settings(include_secret=True)
+        validated_url, api_key = _resolve_ai_credentials(
+            settings,
+            candidate_base_url=(payload.base_url or "").strip(),
+            supplied_key=(payload.api_key or "").strip(),
+            action_label="fetching models from",
+        )
+        try:
+            models = ai_nim.fetch_available_models(
+                base_url=validated_url,
+                api_key=api_key,
+                allow_localhost=allow_localhost_ai,
+                chat_only=not payload.include_non_chat,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except ai_nim.AIProviderError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return {"models": models}
+
+    @fastapi_app.post("/api/ai/test")
+    def api_ai_test(
+        payload: AITestRequest,
+        _user: CurrentUser = Depends(require_write_user),
+    ) -> dict[str, object]:
+        db = get_db()
+        settings = db.get_workbench_settings(include_secret=True)
+        validated_url, api_key = _resolve_ai_credentials(
+            settings,
+            candidate_base_url=(payload.base_url or "").strip(),
+            supplied_key=(payload.api_key or "").strip(),
+            action_label="testing",
+        )
 
         model = (payload.model or str(settings.get("ai_model") or "")).strip()
         try:
@@ -1432,12 +1479,30 @@ def create_app(
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
         model_ids = {m.get("id", "") for m in models}
-        return {
+        model_found = bool(model) and model in model_ids
+        response_data: dict[str, object] = {
             "ok": True,
             "model": model,
-            "model_found": bool(model) and model in model_ids,
+            "model_found": model_found,
             "models_count": len(models),
         }
+
+        if payload.verify_chat and model:
+            try:
+                reply = ai_nim.probe_chat_model(
+                    base_url=validated_url,
+                    api_key=api_key,
+                    model=model,
+                    allow_localhost=allow_localhost_ai,
+                )
+                response_data["chat_ok"] = True
+                response_data["chat_reply"] = reply
+            except (ai_nim.AIProviderError, ValueError) as exc:
+                response_data["ok"] = False
+                response_data["chat_ok"] = False
+                response_data["chat_error"] = str(exc) or type(exc).__name__
+
+        return response_data
 
     # ------------------------------------------------------------------
     # Sync Diff & Export

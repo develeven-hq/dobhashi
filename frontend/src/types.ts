@@ -416,10 +416,17 @@ export interface AIModelInfo {
   owned_by: string;
 }
 
+export interface AIModelsRequest {
+  base_url?: string;
+  api_key?: string;
+  include_non_chat?: boolean;
+}
+
 export interface AITestRequest {
   base_url?: string;
   api_key?: string;
   model?: string;
+  verify_chat?: boolean;
 }
 
 export interface AITestResponse {
@@ -427,6 +434,9 @@ export interface AITestResponse {
   model: string;
   model_found: boolean;
   models_count: number;
+  chat_ok?: boolean;
+  chat_reply?: string;
+  chat_error?: string;
 }
 
 export interface SeedDiffBucket<T> {

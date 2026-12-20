@@ -208,7 +208,7 @@ DEFAULT_AI_BASE_URL = "https://integrate.api.nvidia.com/v1"
 DEFAULT_WORKBENCH_SETTINGS: dict[str, Any] = {
     "ai_trigger_mode": "auto",
     "ai_base_url": DEFAULT_AI_BASE_URL,
-    "ai_model": "nvidia/llama-3.3-nemotron-super-49b-v1",
+    "ai_model": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "ai_few_shot_enabled": True,
     "ai_few_shot_count": 12,
     "orthography_style_guide": DEFAULT_ORTHOGRAPHY_STYLE_GUIDE,
