@@ -1331,8 +1331,14 @@ class TestAINimClient(unittest.TestCase):
             {"enable_thinking": False},
         )
         sent_messages = call_kwargs["json"]["messages"]
+        system_text = sent_messages[0]["content"]
+        user_text = sent_messages[1]["content"]
         combined_text = "\n".join(m["content"] for m in sent_messages)
         self.assertIn("CUSTOM_STYLE_RULE_XYZ", combined_text)
+        self.assertIn('first/second person ("I"/"you")', system_text)
+        self.assertIn("Never refer to the user in the third person", system_text)
+        self.assertIn("- my_note: Root is Arabic ض-ر-ر", user_text)
+        self.assertNotIn("reviewer_note", user_text)
         self.assertIn("কিতাব", combined_text)
         self.assertIn("کتاب", combined_text)
         self.assertIn("বে", combined_text)

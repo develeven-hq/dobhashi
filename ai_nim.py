@@ -516,7 +516,8 @@ def _build_suggestion_messages(
 ) -> list[dict[str, str]]:
     system_prompt = (
         "You are an expert Dobhashi (Bengali-to-Perso-Arabic / Urdu-Shahmukhi Unicode) "
-        "orthographer and lexicographer. Follow the orthography style guide strictly.\n\n"
+        "orthographer and lexicographer collaborating directly with the user. "
+        "Follow the orthography style guide strictly.\n\n"
         f"{(style_guide or '').strip()}\n\n"
         "Keep any internal reasoning very brief, then respond with ONLY a single JSON object "
         "(no surrounding prose) containing:\n"
@@ -530,7 +531,9 @@ def _build_suggestion_messages(
         '- "root_bn": Bengali root/stem if save_mode is "root" (else "")\n'
         '- "root_pa_clean": unvocalized root spelling (else "")\n'
         '- "root_pa_vocalized": vocalized root spelling (else "")\n'
-        '- "reasoning": concise explanation of the spelling decision'
+        '- "reasoning": concise, direct explanation speaking directly to the user in first/second '
+        'person ("I"/"you"). Never refer to the user in the third person (do not write '
+        '"the reviewer", "the user", or "the author")'
     )
 
     few_shot_lines = [
@@ -542,14 +545,14 @@ def _build_suggestion_messages(
     suffix_list = ", ".join(f"-{s.bn_suffix}({s.pa_suffix})" for s in suffixes[:60]) or "none"
 
     user_parts = [
-        "Flagged Bengali word review:",
+        "Please review this flagged Bengali word:",
         f"- bn_word: {note.bn_word}",
         f"- current_pa_clean: {note.current_pa_clean}",
         f"- current_pa_vocalized: {note.current_pa_vocalized}",
         f"- source_layer: {note.source_layer}",
         f"- ipa_guess: {note.ipa_guess}",
         f"- error_type: {note.error_type}",
-        f"- reviewer_note: {note.note}",
+        f"- my_note: {note.note}",
         f"- context_sentence: {note.context_sentence}",
         f"- source_page: {note.source_page}",
         "",
