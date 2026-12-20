@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "fluid": true,
+  "regions": ["sin1"],
   "buildCommand": "cd frontend && npm ci && npm run build",
   "functions": {
     "web_app.py": {

@@ -769,10 +769,13 @@ def create_app(
         _user: CurrentUser = Depends(require_write_user),
     ) -> dict[str, object]:
         db = get_db()
-        existing = db.get_note(note_id)
-        if existing is None:
-            raise HTTPException(status_code=404, detail=f"Note {note_id} not found.")
-        target_status = (payload.status or existing.status).strip().lower()
+        if payload.status is not None:
+            target_status = payload.status.strip().lower()
+        else:
+            existing = db.get_note(note_id)
+            if existing is None:
+                raise HTTPException(status_code=404, detail=f"Note {note_id} not found.")
+            target_status = existing.status.strip().lower()
         if target_status not in VALID_NOTE_STATUSES:
             raise HTTPException(
                 status_code=400,
@@ -795,12 +798,12 @@ def create_app(
         user: CurrentUser = Depends(require_write_user),
     ) -> dict[str, object]:
         db = get_db()
-        if db.get_note(note_id) is None:
-            raise HTTPException(status_code=404, detail=f"Note {note_id} not found.")
         body = payload.body.strip()
         if not body:
             raise HTTPException(status_code=400, detail="Comment body must not be empty.")
-        comment = db.add_note_comment(note_id, author_email=user.email, body=body)
+        comment = db.add_note_comment_if_exists(note_id, author_email=user.email, body=body)
+        if comment is None:
+            raise HTTPException(status_code=404, detail=f"Note {note_id} not found.")
         return {"comment": asdict(comment)}
 
     @fastapi_app.post("/api/notes/{note_id}/suggest")
@@ -855,8 +858,12 @@ def create_app(
                 },
             )
 
-        db.save_note_ai_suggestion(note_id, suggestion, model=model, error="")
-        ready = db.update_note_status(note_id, "ai_ready")
+        ready = db.save_note_ai_suggestion_and_status(
+            note_id,
+            suggestion,
+            model=model,
+            status="ai_ready",
+        )
         assert ready is not None
         return {"note": asdict(ready), "suggestion": suggestion}
 
@@ -920,7 +927,7 @@ def create_app(
             origin=origin,
             updated_by=user.email,
         )
-        engine.refresh_cache()
+        engine.invalidate_cache()
 
         resolved = db.mark_note_resolved(
             note_id,
@@ -936,9 +943,15 @@ def create_app(
                 (payload.golden_bn_input or "").strip()
                 or note.bn_word
             )
-            re_eval = engine.transliterate(golden_input, log_unknown=False)
-            expected_clean = (payload.golden_expected_clean or "").strip() or re_eval.clean
-            expected_voc = (payload.golden_expected_vocalized or "").strip() or re_eval.vocalized
+            provided_clean = (payload.golden_expected_clean or "").strip()
+            provided_voc = (payload.golden_expected_vocalized or "").strip()
+            if not provided_clean or not provided_voc:
+                re_eval = engine.transliterate(golden_input, log_unknown=False)
+                expected_clean = provided_clean or re_eval.clean
+                expected_voc = provided_voc or re_eval.vocalized
+            else:
+                expected_clean = provided_clean
+                expected_voc = provided_voc
             golden_test = asdict(
                 db.upsert_golden_test(
                     bn_input=golden_input,
@@ -990,7 +1003,7 @@ def create_app(
             origin=payload.origin or "custom",
             updated_by=user.email,
         )
-        engine.refresh_cache()
+        engine.invalidate_cache()
         return {"entry": asdict(entry)}
 
     @fastapi_app.put("/api/exceptions/{entry_id}")
@@ -1014,7 +1027,7 @@ def create_app(
         )
         if updated is None:
             raise HTTPException(status_code=404, detail=f"Lexicon entry {entry_id} not found.")
-        engine.refresh_cache()
+        engine.invalidate_cache()
         return {"entry": asdict(updated)}
 
     @fastapi_app.post("/api/exceptions/import")
@@ -1028,7 +1041,7 @@ def create_app(
             [item.model_dump() for item in payload.entries],
             updated_by=user.email,
         )
-        engine.refresh_cache()
+        engine.invalidate_cache()
         return {"imported": imported, "total": db.count_lexicon()}
 
     @fastapi_app.delete("/api/exceptions/{bn_word:path}")
@@ -1044,7 +1057,7 @@ def create_app(
                 status_code=404,
                 detail=f"Lexicon entry '{bn_word}' not found.",
             )
-        engine.refresh_cache()
+        engine.invalidate_cache()
         return {"deleted": True, "bn_word": bn_word}
 
     @fastapi_app.get("/api/review-queue", dependencies=[Depends(require_api_user)])
@@ -1103,7 +1116,7 @@ def create_app(
             pa_vocalized_prefix=(payload.pa_vocalized_prefix or payload.pa_prefix).strip(),
             updated_by=user.email,
         )
-        engine.refresh_cache()
+        engine.invalidate_cache()
         return {"rule": asdict(rule)}
 
     @fastapi_app.delete("/api/rules/prefixes/{bn_prefix:path}")
@@ -1116,7 +1129,7 @@ def create_app(
         deleted = db.delete_prefix_rule(bn_prefix, deleted_by=user.email)
         if not deleted:
             raise HTTPException(status_code=404, detail=f"Prefix rule '{bn_prefix}' not found.")
-        engine.refresh_cache()
+        engine.invalidate_cache()
         return {"deleted": True, "bn_prefix": bn_prefix}
 
     @fastapi_app.get("/api/rules/suffixes", dependencies=[Depends(require_api_user)])
@@ -1138,7 +1151,7 @@ def create_app(
             pa_vocalized_suffix=(payload.pa_vocalized_suffix or payload.pa_suffix).strip(),
             updated_by=user.email,
         )
-        engine.refresh_cache()
+        engine.invalidate_cache()
         return {"rule": asdict(rule)}
 
     @fastapi_app.delete("/api/rules/suffixes/{bn_suffix:path}")
@@ -1151,7 +1164,7 @@ def create_app(
         deleted = db.delete_suffix_rule(bn_suffix, deleted_by=user.email)
         if not deleted:
             raise HTTPException(status_code=404, detail=f"Suffix rule '{bn_suffix}' not found.")
-        engine.refresh_cache()
+        engine.invalidate_cache()
         return {"deleted": True, "bn_suffix": bn_suffix}
 
     @fastapi_app.get("/api/rules/readme", dependencies=[Depends(require_api_user)])
@@ -1201,18 +1214,14 @@ def create_app(
         user: CurrentUser = Depends(require_write_user),
     ) -> dict[str, object]:
         db = get_db()
-        imported = 0
-        for row in payload.items:
-            db.upsert_golden_test(
-                bn_input=row.bn_input,
-                expected_clean=row.expected_clean,
-                expected_vocalized=row.expected_vocalized,
-                category=row.category,
-                notes=row.notes,
+        try:
+            imported = db.bulk_upsert_golden_tests(
+                [row.model_dump() for row in payload.items],
                 created_by=user.email,
             )
-            imported += 1
-        return {"imported": imported, "total": len(db.list_golden_tests())}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"imported": imported, "total": db.count_golden_tests()}
 
     @fastapi_app.post("/api/golden/run", dependencies=[Depends(require_api_user)])
     def api_run_golden() -> dict[str, object]:

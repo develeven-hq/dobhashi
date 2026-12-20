@@ -296,7 +296,7 @@ export function LexiconRulesTab({
     if (!addForm.bn_word.trim() || !addForm.pa_clean.trim()) return;
     setAddSaving(true);
     try {
-      await api.upsertException({
+      const res = await api.upsertException({
         bn_word: addForm.bn_word.trim(),
         pa_clean: addForm.pa_clean.trim(),
         pa_vocalized: addForm.pa_vocalized.trim() || null,
@@ -315,7 +315,26 @@ export function LexiconRulesTab({
         allow_suffix_split: true,
       });
       setShowAddForm(false);
-      await loadExceptions(searchInput, originFilter);
+      const saved = res.entry;
+      const matchesOrigin =
+        originFilter === "all" ||
+        (saved.origin || "").toLowerCase() === originFilter.toLowerCase();
+      if (!searchInput.trim() && matchesOrigin) {
+        const exists = entries.some((e) => e.id === saved.id);
+        setEntries((prev) => {
+          const next = prev.some((e) => e.id === saved.id)
+            ? prev.map((e) => (e.id === saved.id ? saved : e))
+            : [...prev, saved];
+          return next.sort(
+            (a, b) => b.priority - a.priority || a.bn_word.localeCompare(b.bn_word),
+          );
+        });
+        if (!exists) {
+          setLexTotal((t) => t + 1);
+        }
+      } else {
+        await loadExceptions(searchInput, originFilter);
+      }
       if (diffOpen) void loadDiff();
       onToast("Lexicon entry saved", "success");
     } catch (err: unknown) {
@@ -440,13 +459,20 @@ export function LexiconRulesTab({
     ev.preventDefault();
     if (!writesEnabled || !newPrefix.bn_prefix.trim() || !newPrefix.pa_prefix.trim()) return;
     try {
-      await api.upsertPrefix({
+      const res = await api.upsertPrefix({
         bn_prefix: newPrefix.bn_prefix.trim(),
         pa_prefix: newPrefix.pa_prefix.trim(),
         pa_vocalized_prefix: newPrefix.pa_vocalized_prefix.trim() || null,
       });
       setNewPrefix({ bn_prefix: "", pa_prefix: "", pa_vocalized_prefix: "" });
-      await loadAffixes();
+      setPrefixes((prev) => {
+        const next = prev.some((r) => r.id === res.rule.id)
+          ? prev.map((r) => (r.id === res.rule.id ? res.rule : r))
+          : [...prev, res.rule];
+        return next.sort(
+          (a, b) => b.bn_prefix.length - a.bn_prefix.length || a.id - b.id,
+        );
+      });
       onToast("Prefix rule saved", "success");
     } catch (err: unknown) {
       onToast(err instanceof Error ? err.message : "Failed to save prefix rule.", "error");
@@ -458,13 +484,20 @@ export function LexiconRulesTab({
       return;
     }
     try {
-      await api.upsertPrefix({
+      const res = await api.upsertPrefix({
         bn_prefix: editPrefixDraft.bn_prefix.trim(),
         pa_prefix: editPrefixDraft.pa_prefix.trim(),
         pa_vocalized_prefix: editPrefixDraft.pa_vocalized_prefix.trim() || null,
       });
       setEditPrefixId(null);
-      await loadAffixes();
+      setPrefixes((prev) => {
+        const next = prev.some((r) => r.id === res.rule.id)
+          ? prev.map((r) => (r.id === res.rule.id ? res.rule : r))
+          : [...prev, res.rule];
+        return next.sort(
+          (a, b) => b.bn_prefix.length - a.bn_prefix.length || a.id - b.id,
+        );
+      });
       onToast("Prefix rule updated", "success");
     } catch (err: unknown) {
       onToast(err instanceof Error ? err.message : "Failed to update prefix rule.", "error");
@@ -486,13 +519,20 @@ export function LexiconRulesTab({
     ev.preventDefault();
     if (!writesEnabled || !newSuffix.bn_suffix.trim() || !newSuffix.pa_suffix.trim()) return;
     try {
-      await api.upsertSuffix({
+      const res = await api.upsertSuffix({
         bn_suffix: newSuffix.bn_suffix.trim(),
         pa_suffix: newSuffix.pa_suffix.trim(),
         pa_vocalized_suffix: newSuffix.pa_vocalized_suffix.trim() || null,
       });
       setNewSuffix({ bn_suffix: "", pa_suffix: "", pa_vocalized_suffix: "" });
-      await loadAffixes();
+      setSuffixes((prev) => {
+        const next = prev.some((r) => r.id === res.rule.id)
+          ? prev.map((r) => (r.id === res.rule.id ? res.rule : r))
+          : [...prev, res.rule];
+        return next.sort(
+          (a, b) => b.bn_suffix.length - a.bn_suffix.length || a.id - b.id,
+        );
+      });
       onToast("Suffix rule saved", "success");
     } catch (err: unknown) {
       onToast(err instanceof Error ? err.message : "Failed to save suffix rule.", "error");
@@ -504,13 +544,20 @@ export function LexiconRulesTab({
       return;
     }
     try {
-      await api.upsertSuffix({
+      const res = await api.upsertSuffix({
         bn_suffix: editSuffixDraft.bn_suffix.trim(),
         pa_suffix: editSuffixDraft.pa_suffix.trim(),
         pa_vocalized_suffix: editSuffixDraft.pa_vocalized_suffix.trim() || null,
       });
       setEditSuffixId(null);
-      await loadAffixes();
+      setSuffixes((prev) => {
+        const next = prev.some((r) => r.id === res.rule.id)
+          ? prev.map((r) => (r.id === res.rule.id ? res.rule : r))
+          : [...prev, res.rule];
+        return next.sort(
+          (a, b) => b.bn_suffix.length - a.bn_suffix.length || a.id - b.id,
+        );
+      });
       onToast("Suffix rule updated", "success");
     } catch (err: unknown) {
       onToast(err instanceof Error ? err.message : "Failed to update suffix rule.", "error");

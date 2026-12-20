@@ -45,6 +45,10 @@ Unicode NFC keeps `য়`, `ড়`, and `ঢ়` decomposed as base + nukta (`
 
 Editing `data/perso_arabic_lexicon.json`, `data/affix_rules.json`, `g2p.py`, `renderer.py`, or `engine.py` constants (`PREFIX_IPA_HINTS`, `SUFFIX_IPA_HINTS`, `BN_TO_PA_DIGITS`, `NON_LEFT_JOINING`, `DIRECT_JOIN_SUFFIXES`) will cause `./scripts/verify.sh verify-fast` and CI to fail until you run `.venv/bin/python scripts/sync_readme.py --write`.
 
-## 10. Secret-Free Public Repository Discipline
+## 10. Vercel Function Region Must Match Neon Postgres (`sin1`)
+
+Without `"regions": ["sin1"]` in `vercel.json`, Vercel defaults Python functions to `iad1` (US East) while Neon Postgres (`dobhashi-db`) lives in `sin1` (Singapore), adding ~220ms per SQL round trip (`~1.5s` for `/api/exceptions` and `3–6s` for multi-statement writes). Keep `"regions": ["sin1"]` pinned in `vercel.json`, prefer single-round-trip Postgres CTEs / `RETURNING` + `_run_atomic_stmt` in `db.py`, and use `engine.invalidate_cache()` (not eager `refresh_cache()`) on writes.
+
+## 11. Secret-Free Public Repository Discipline
 
 Because this repository is public, never commit `.env`, `.env.local`, `dobhashi_demo.db`, API keys (`nvapi-...`), database URLs, Cloudflare Access AUD tags, personal email addresses, or private local filesystem paths into `docs/memory/`, `README.md`, `GEMINI.md`, or code comments.

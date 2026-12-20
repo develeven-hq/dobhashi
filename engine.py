@@ -267,6 +267,16 @@ class DobhashiEngine:
                 self._cache_db_revision = db_rev
                 self._cache_loaded_at = now
 
+    def invalidate_cache(self) -> None:
+        """Mark the in-memory lexicon/affix cache dirty with zero DB round trips.
+
+        The next transliteration or preview call will lazily reload the snapshot once.
+        """
+        with self._lock:
+            self._cache_revision = -1
+            self._cache_db_revision = -1
+            self._cache_loaded_at = 0.0
+
     def refresh_cache(self) -> None:
         """Force-refresh in-memory lexicon/phrase/affix caches."""
         with self._lock:
@@ -432,6 +442,7 @@ class DobhashiEngine:
         log_unknown: bool,
         exact_map: dict[str, LexiconEntry] | None = None,
         canonical_map: dict[str, LexiconEntry] | None = None,
+        pending_review: list[tuple[str, str, str, str]] | None = None,
     ) -> dict[str, str]:
         """Run layers 4-7 on a single normalized Bengali word."""
         # Layer 4: Exact & variant-folded root lookup in SQLite lexicon
@@ -506,12 +517,15 @@ class DobhashiEngine:
         rendered = render_phonemes(phonemes)
 
         if log_unknown and word:
-            self.db.log_review_word(
-                bn_word=word,
-                auto_output=rendered.clean,
-                ipa_guess=ipa,
-                sample_sentence=sample_sentence,
-            )
+            if pending_review is not None:
+                pending_review.append((word, rendered.clean, ipa, sample_sentence))
+            else:
+                self.db.log_review_word(
+                    bn_word=word,
+                    auto_output=rendered.clean,
+                    ipa_guess=ipa,
+                    sample_sentence=sample_sentence,
+                )
 
         return {
             "original": word,
@@ -544,6 +558,7 @@ class DobhashiEngine:
         phrase_map, max_phrase_words = phrase_index
         segments: list[dict[str, str]] = []
         trace_tokens: list[dict[str, str]] = []
+        pending_review: list[tuple[str, str, str, str]] = []
 
         i = 0
         total = len(raw_tokens)
@@ -661,10 +676,14 @@ class DobhashiEngine:
                 log_unknown=log_unknown,
                 exact_map=exact_map,
                 canonical_map=canonical_map,
+                pending_review=pending_review,
             )
             segments.append(tok)
             trace_tokens.append(tok)
             i += 1
+
+        if pending_review:
+            self.db.log_review_words_bulk(pending_review)
 
         clean_text = "".join(s["clean"] for s in segments)
         vocalized_text = "".join(s["vocalized"] for s in segments)

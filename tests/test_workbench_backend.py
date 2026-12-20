@@ -2494,5 +2494,231 @@ class TestReadmeSync(unittest.TestCase):
             self.assertFalse(sync_readme.sync_readme(temp_readme))
 
 
+class TestCrudPerformanceOptimizations(unittest.TestCase):
+    def _make_pg_db(self) -> tuple[Any, Any, Any]:
+        import sys
+        from unittest.mock import MagicMock, patch
+
+        import db as db_mod
+
+        fake_conn = MagicMock()
+        fake_cur = MagicMock()
+        fake_cur.__enter__.return_value = fake_cur
+        fake_cur.__exit__.return_value = False
+        seed_hash = db_mod._compute_seed_hash(
+            db_mod.DEFAULT_LEXICON_JSON, db_mod.DEFAULT_AFFIX_JSON
+        )
+        fake_cur.fetchone.side_effect = [
+            {"value": db_mod.SCHEMA_VERSION},
+            {"value": seed_hash},
+            {"cnt": 724},
+            {"value": "3"},
+        ]
+        fake_conn.cursor.return_value = fake_cur
+
+        fake_psycopg = MagicMock()
+        fake_psycopg.OperationalError = RuntimeError
+        fake_psycopg.InterfaceError = RuntimeError
+        fake_psycopg.connect.return_value = fake_conn
+
+        fake_rows = MagicMock()
+        fake_rows.dict_row = object()
+
+        with patch.dict(
+            sys.modules,
+            {"psycopg": fake_psycopg, "psycopg.rows": fake_rows},
+        ):
+            pg_db = db_mod.DobhashiDB(database_url="postgresql://user:pass@host/db")
+
+        fake_cur.reset_mock()
+        fake_conn.reset_mock()
+        fake_conn.cursor.return_value = fake_cur
+        fake_cur.fetchone.side_effect = None
+        return pg_db, fake_conn, fake_cur
+
+    def test_pg_lexicon_and_affix_mutations_use_single_round_trip_cte(self) -> None:
+        pg_db, fake_conn, fake_cur = self._make_pg_db()
+
+        # 1. upsert_lexicon_entry: 1 execute, no transaction()
+        fake_cur.fetchone.return_value = {
+            "id": 999,
+            "bn_word": "পরীক্ষা",
+            "pa_clean": "پریکشا",
+            "pa_vocalized": "پَرِیکشا",
+            "ipa": "porikkʰa",
+            "category": "custom",
+            "allow_suffix_split": 1,
+            "priority": 90,
+            "bn_canonical": "পরীক্ষা",
+            "origin": "custom",
+            "updated_by": "a@b.c",
+            "updated_at": "2026-12-20T00:00:00Z",
+            "new_rev": "4",
+        }
+        entry = pg_db.upsert_lexicon_entry(
+            "পরীক্ষা", "پریکشا", "پَرِیکشا", ipa="porikkʰa", updated_by="a@b.c"
+        )
+        self.assertEqual(entry.id, 999)
+        self.assertEqual(pg_db.revision, 4)
+        self.assertEqual(fake_cur.execute.call_count, 1)
+        fake_conn.transaction.assert_not_called()
+
+        # 2. delete_lexicon_entry: 1 execute, no transaction()
+        fake_cur.reset_mock()
+        fake_conn.reset_mock()
+        fake_cur.fetchone.return_value = {"deleted_cnt": 1, "new_rev": "5"}
+        self.assertTrue(pg_db.delete_lexicon_entry("পরীক্ষা", deleted_by="a@b.c"))
+        self.assertEqual(pg_db.revision, 5)
+        self.assertEqual(fake_cur.execute.call_count, 1)
+        fake_conn.transaction.assert_not_called()
+
+        # 3. upsert_prefix_rule & delete_prefix_rule: 1 execute each, no transaction()
+        fake_cur.reset_mock()
+        fake_conn.reset_mock()
+        fake_cur.fetchone.return_value = {
+            "id": 12,
+            "bn_prefix": "অতি",
+            "pa_prefix": "اتی",
+            "pa_vocalized_prefix": "اَتِی",
+            "new_rev": "6",
+        }
+        pref = pg_db.upsert_prefix_rule("অতি", "اتی", "اَتِی")
+        self.assertEqual(pref.id, 12)
+        self.assertEqual(pg_db.revision, 6)
+        self.assertEqual(fake_cur.execute.call_count, 1)
+        fake_conn.transaction.assert_not_called()
+
+        fake_cur.reset_mock()
+        fake_conn.reset_mock()
+        fake_cur.fetchone.return_value = {"deleted_cnt": 1, "new_rev": "7"}
+        self.assertTrue(pg_db.delete_prefix_rule("অতি"))
+        self.assertEqual(pg_db.revision, 7)
+        self.assertEqual(fake_cur.execute.call_count, 1)
+        fake_conn.transaction.assert_not_called()
+
+        # 4. upsert_suffix_rule & delete_suffix_rule: 1 execute each, no transaction()
+        fake_cur.reset_mock()
+        fake_conn.reset_mock()
+        fake_cur.fetchone.return_value = {
+            "id": 44,
+            "bn_suffix": "গণ",
+            "pa_suffix": "گون",
+            "pa_vocalized_suffix": "گون",
+            "new_rev": "8",
+        }
+        suff = pg_db.upsert_suffix_rule("গণ", "گون", "گون")
+        self.assertEqual(suff.id, 44)
+        self.assertEqual(pg_db.revision, 8)
+        self.assertEqual(fake_cur.execute.call_count, 1)
+        fake_conn.transaction.assert_not_called()
+
+        fake_cur.reset_mock()
+        fake_conn.reset_mock()
+        fake_cur.fetchone.return_value = {"deleted_cnt": 1, "new_rev": "9"}
+        self.assertTrue(pg_db.delete_suffix_rule("গণ"))
+        self.assertEqual(pg_db.revision, 9)
+        self.assertEqual(fake_cur.execute.call_count, 1)
+        fake_conn.transaction.assert_not_called()
+
+    def test_sqlite_invalidate_cache_bulk_review_golden_and_comments(self) -> None:
+        from unittest.mock import patch
+
+        from db import DobhashiDB
+        from engine import DobhashiEngine
+        from web_app import create_app
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "perf.db"
+            db = DobhashiDB(db_path=db_path)
+            engine = DobhashiEngine(db=db)
+            try:
+                # Warm cache
+                _ = engine.transliterate("কিতাব", log_unknown=False)
+                # invalidate_cache performs zero DB calls
+                with patch.object(db, "get_all_lexicon_maps") as spy_maps:
+                    engine.invalidate_cache()
+                    spy_maps.assert_not_called()
+                # Next transliteration reloads lazily once and sees new entry
+                db.upsert_lexicon_entry("কিতাব", "کِتاب-تست", "کِتاب-تست")
+                res = engine.transliterate("কিতাব", log_unknown=False)
+                self.assertEqual(res.clean, "کِتاب-تست")
+
+                # Unknown words in one sentence flush in ONE bulk call with aggregated counts
+                with patch.object(db, "log_review_words_bulk", wraps=db.log_review_words_bulk) as spy_bulk:
+                    engine.transliterate("অজানাশব্দএক অজানাশব্দদুই অজানাশব্দএক", log_unknown=True)
+                    self.assertEqual(spy_bulk.call_count, 1)
+                queue = {item.bn_word: item for item in db.get_review_queue(limit=20)}
+                self.assertEqual(queue["অজানাশব্দএক"].seen_count, 2)
+                self.assertEqual(queue["অজানাশব্দদুই"].seen_count, 1)
+
+                # Atomic suggestion + status update
+                note, created = db.create_or_bump_note(bn_word="অজানাশব্দএক", note="check")
+                self.assertTrue(created)
+                ready = db.save_note_ai_suggestion_and_status(
+                    note.id,
+                    {"pa_clean": "اجانا", "pa_vocalized": "اَجانہ", "confidence": 0.9},
+                    model="test-model",
+                    status="ai_ready",
+                )
+                self.assertIsNotNone(ready)
+                assert ready is not None
+                self.assertEqual(ready.status, "ai_ready")
+                self.assertEqual(ready.ai_pa_clean, "اجانا")
+                self.assertEqual(ready.ai_model, "test-model")
+
+                # Atomic comment insert returns None when note does not exist
+                self.assertIsNone(
+                    db.add_note_comment_if_exists(999999, author_email="u@x", body="hi")
+                )
+                comment = db.add_note_comment_if_exists(note.id, author_email="u@x", body="ok")
+                self.assertIsNotNone(comment)
+
+                # Bulk golden import
+                count = db.bulk_upsert_golden_tests(
+                    [
+                        {"bn_input": "খবর", "expected_clean": "خبر", "category": "bulk"},
+                        {"bn_input": "সালাম", "expected_clean": "سلام", "category": "bulk"},
+                    ],
+                    created_by="u@x",
+                )
+                self.assertEqual(count, 2)
+                self.assertEqual(db.count_golden_tests(), 2)
+            finally:
+                engine.close()
+
+            # HTTP check: comment on missing note returns 404, import uses bulk route cleanly
+            app = create_app(db_path=db_path)
+            with _LiveTestClient(app) as client:
+                r404 = client.post("/api/notes/999999/comments", json={"body": "nope"})
+                self.assertEqual(r404.status_code, 404)
+                r_imp = client.post(
+                    "/api/golden/import",
+                    json={
+                        "items": [
+                            {"bn_input": "হক", "expected_clean": "حق", "category": "bulk"},
+                            {"bn_input": "কলম", "expected_clean": "قلم", "category": "bulk"},
+                        ]
+                    },
+                )
+                self.assertEqual(r_imp.status_code, 200)
+                self.assertEqual(r_imp.json()["imported"], 2)
+                self.assertEqual(r_imp.json()["total"], 4)
+
+                r_patch = client.patch(
+                    f"/api/notes/{note.id}",
+                    json={"status": "needs_discussion", "note": "updated"},
+                )
+                self.assertEqual(r_patch.status_code, 200)
+                self.assertEqual(r_patch.json()["note"]["status"], "needs_discussion")
+                self.assertEqual(r_patch.json()["note"]["note"], "updated")
+
+    def test_vercel_json_pins_function_region_to_sin1(self) -> None:
+        import json
+
+        vercel_cfg_path = Path(__file__).resolve().parent.parent / "vercel.json"
+        cfg = json.loads(vercel_cfg_path.read_text(encoding="utf-8"))
+        self.assertEqual(cfg.get("regions"), ["sin1"])
+
+
 if __name__ == "__main__":
     unittest.main()

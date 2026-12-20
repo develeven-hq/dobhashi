@@ -22,6 +22,7 @@ interface NotesTabProps {
   initialSourcePage?: string;
   writesEnabled: boolean;
   onNotesChanged: () => void;
+  onCountsUpdated?: (counts: NoteStatusCounts) => void;
   onClearSourceFilter?: () => void;
   onToast: (message: string, kind?: ToastKind) => void;
 }
@@ -1131,6 +1132,7 @@ export function NotesTab({
   initialSourcePage = "",
   writesEnabled,
   onNotesChanged,
+  onCountsUpdated,
   onClearSourceFilter,
   onToast,
 }: NotesTabProps) {
@@ -1191,7 +1193,11 @@ export function NotesTab({
       });
       if (seq !== listReqSeqRef.current) return;
       setNotes(res.items);
-      setCounts(res.counts || {});
+      const nextCounts = res.counts || {};
+      setCounts(nextCounts);
+      if (onCountsUpdated && !sourceFilter.trim()) {
+        onCountsUpdated(nextCounts);
+      }
       setKnownAuthors((prev) => {
         const merged = new Set(prev);
         for (const n of res.items) {
@@ -1218,7 +1224,7 @@ export function NotesTab({
         setLoading(false);
       }
     }
-  }, [statusFilter, errorTypeFilter, flaggedByFilter, sourceFilter, searchQuery]);
+  }, [statusFilter, errorTypeFilter, flaggedByFilter, sourceFilter, searchQuery, onCountsUpdated]);
 
   const fetchNotesRef = useRef(fetchNotes);
   useEffect(() => {
@@ -1262,9 +1268,11 @@ export function NotesTab({
         "success",
       );
       void fetchNotes();
-      onNotesChanged();
+      if (sourceFilter.trim()) {
+        onNotesChanged();
+      }
     },
-    [fetchNotes, onNotesChanged, onToast],
+    [fetchNotes, onNotesChanged, onToast, sourceFilter],
   );
 
   const activeCount =
@@ -1380,7 +1388,9 @@ export function NotesTab({
         onToast(`Batch AI complete: ${succeeded} suggestions ready`, "success");
       }
       void fetchNotesRef.current();
-      onNotesChanged();
+      if (sourceFilter.trim()) {
+        onNotesChanged();
+      }
     }
   };
 
@@ -1440,7 +1450,9 @@ export function NotesTab({
         onToast(`Marked ${succeeded} note${succeeded === 1 ? "" : "s"} as ${label}`, "success");
       }
       void fetchNotesRef.current();
-      onNotesChanged();
+      if (sourceFilter.trim()) {
+        onNotesChanged();
+      }
     }
   };
 

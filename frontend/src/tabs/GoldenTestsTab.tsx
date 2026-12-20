@@ -142,7 +142,7 @@ export function GoldenTestsTab({ writesEnabled, onToast }: GoldenTestsTabProps) 
     }
     setSaving(true);
     try {
-      await api.upsertGolden({
+      const res = await api.upsertGolden({
         bn_input: bnInput.trim(),
         expected_clean: expectedClean.trim(),
         expected_vocalized: expectedVocalized.trim(),
@@ -155,7 +155,14 @@ export function GoldenTestsTab({ writesEnabled, onToast }: GoldenTestsTabProps) 
       setCategory("general");
       setNotes("");
       setShowForm(false);
-      await loadTests();
+      setTests((prev) => {
+        const next = prev.some((t) => t.id === res.test.id)
+          ? prev.map((t) => (t.id === res.test.id ? res.test : t))
+          : [...prev, res.test];
+        return next.sort(
+          (a, b) => a.category.localeCompare(b.category) || a.id - b.id,
+        );
+      });
       onToast("Golden test saved", "success");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save golden test.";

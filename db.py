@@ -649,6 +649,28 @@ class DobhashiDB:
                 self.conn.commit()
             return result
 
+    def _run_atomic_stmt(self, fn: Any) -> Any:
+        """Execute a single atomic SQL statement without extra BEGIN/COMMIT round trips.
+
+        On Postgres with ``autocommit=True``, a single statement (including a
+        data-modifying ``WITH`` CTE) is already atomic, cutting 2 network round trips.
+        Respects ``_in_batch`` and retries once on dropped Postgres connections.
+        """
+        with self._lock:
+            if self.storage_backend == "postgres":
+                for attempt in range(2):
+                    try:
+                        return fn(self.conn)
+                    except (self._pg_mod.OperationalError, self._pg_mod.InterfaceError):
+                        if attempt == 0 and not self._in_batch:
+                            self._pg_reconnect()
+                            continue
+                        raise
+            result = fn(self.conn)
+            if not self._in_batch:
+                self.conn.commit()
+            return result
+
     def close(self) -> None:
         with self._lock:
             try:
@@ -1071,16 +1093,14 @@ class DobhashiDB:
             INSERT INTO app_meta (key, value) VALUES ('lexicon_revision', '1')
             ON CONFLICT(key) DO UPDATE
             SET value = CAST(CAST(app_meta.value AS INTEGER) + 1 AS TEXT)
+            RETURNING value
         """
-        select_sql = "SELECT value FROM app_meta WHERE key = 'lexicon_revision'"
         if self.storage_backend == "postgres":
             with conn.cursor() as cur:
                 cur.execute(upsert_sql)
-                cur.execute(select_sql)
                 row = cur.fetchone()
         else:
-            conn.execute(upsert_sql)
-            row = conn.execute(select_sql).fetchone()
+            row = conn.execute(upsert_sql).fetchone()
         return int(row["value"]) if row is not None else 1
 
     def _record_tombstone(self, conn: Any, entity_type: str, item_key: str, deleted_by: str = "") -> None:
@@ -1467,8 +1487,58 @@ class DobhashiDB:
             actor,
             now_iso,
         )
-        upsert_sql = self._sql(
+        if self.storage_backend == "postgres":
+            cte_sql = """
+                WITH up AS (
+                    INSERT INTO lexicon_entries
+                        (bn_word, pa_clean, pa_vocalized, ipa, category,
+                         allow_suffix_split, priority, bn_canonical, origin,
+                         updated_by, updated_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT(bn_word) DO UPDATE SET
+                        pa_clean = excluded.pa_clean,
+                        pa_vocalized = excluded.pa_vocalized,
+                        ipa = CASE WHEN excluded.ipa != '' THEN excluded.ipa ELSE lexicon_entries.ipa END,
+                        category = excluded.category,
+                        allow_suffix_split = excluded.allow_suffix_split,
+                        priority = excluded.priority,
+                        bn_canonical = excluded.bn_canonical,
+                        origin = excluded.origin,
+                        updated_by = excluded.updated_by,
+                        updated_at = excluded.updated_at
+                    RETURNING id, bn_word, pa_clean, pa_vocalized, ipa, category,
+                              allow_suffix_split, priority, bn_canonical, origin,
+                              updated_by, updated_at
+                ),
+                del_q AS (
+                    DELETE FROM review_queue WHERE bn_word = %s
+                ),
+                del_t AS (
+                    DELETE FROM deleted_seeds WHERE entity_type = 'lexicon' AND item_key = %s
+                ),
+                rev AS (
+                    INSERT INTO app_meta (key, value) VALUES ('lexicon_revision', '1')
+                    ON CONFLICT(key) DO UPDATE
+                    SET value = CAST(CAST(app_meta.value AS INTEGER) + 1 AS TEXT)
+                    RETURNING value
+                )
+                SELECT up.id, up.bn_word, up.pa_clean, up.pa_vocalized, up.ipa, up.category,
+                       up.allow_suffix_split, up.priority, up.bn_canonical, up.origin,
+                       up.updated_by, up.updated_at, rev.value AS new_rev
+                FROM up CROSS JOIN rev
             """
+
+            def _do_pg_upsert(conn: Any) -> Any:
+                with conn.cursor() as cur:
+                    cur.execute(cte_sql, (*params, norm, norm))
+                    return cur.fetchone()
+
+            row = self._run_atomic_stmt(_do_pg_upsert)
+            assert row is not None
+            self.revision = int(row["new_rev"])
+            return _row_to_entry(row)
+
+        upsert_sql = """
             INSERT INTO lexicon_entries
                 (bn_word, pa_clean, pa_vocalized, ipa, category,
                  allow_suffix_split, priority, bn_canonical, origin,
@@ -1485,25 +1555,23 @@ class DobhashiDB:
                 origin = excluded.origin,
                 updated_by = excluded.updated_by,
                 updated_at = excluded.updated_at
-            """
-        )
-        del_sql = self._sql("DELETE FROM review_queue WHERE bn_word = ?")
+            RETURNING id, bn_word, pa_clean, pa_vocalized, ipa, category,
+                      allow_suffix_split, priority, bn_canonical, origin,
+                      updated_by, updated_at
+        """
+        del_sql = "DELETE FROM review_queue WHERE bn_word = ?"
 
-        def _do_upsert(conn: Any) -> int:
-            if self.storage_backend == "postgres":
-                with conn.cursor() as cur:
-                    cur.execute(upsert_sql, params)
-                    cur.execute(del_sql, (norm,))
-            else:
-                conn.execute(upsert_sql, params)
-                conn.execute(del_sql, (norm,))
+        def _do_upsert(conn: Any) -> tuple[Any, int]:
+            row = conn.execute(upsert_sql, params).fetchone()
+            conn.execute(del_sql, (norm,))
             self._clear_tombstone(conn, "lexicon", norm)
-            return self._bump_lexicon_revision(conn)
+            new_rev = self._bump_lexicon_revision(conn)
+            return row, new_rev
 
-        self.revision = int(self._run_write(_do_upsert))
-        entry = self.get_lexicon_entry(norm)
-        assert entry is not None
-        return entry
+        row, new_rev = self._run_write(_do_upsert)
+        assert row is not None
+        self.revision = int(new_rev)
+        return _row_to_entry(row)
 
     def update_lexicon_entry_by_id(
         self,
@@ -1546,11 +1614,14 @@ class DobhashiDB:
                 updated_by = ?,
                 updated_at = ?
             WHERE id = ?
+            RETURNING id, bn_word, pa_clean, pa_vocalized, ipa, category,
+                      allow_suffix_split, priority, bn_canonical, origin,
+                      updated_by, updated_at
             """
         )
         del_queue_sql = self._sql("DELETE FROM review_queue WHERE bn_word = ?")
 
-        def _do_update(conn: Any) -> int | None:
+        def _do_update(conn: Any) -> tuple[Any, int] | None:
             if self.storage_backend == "postgres":
                 with conn.cursor() as cur:
                     cur.execute(select_sql, (entry_id,))
@@ -1574,13 +1645,14 @@ class DobhashiDB:
                             entry_id,
                         ),
                     )
+                    updated_row = cur.fetchone()
                     cur.execute(del_queue_sql, (norm,))
             else:
                 existing = conn.execute(select_sql, (entry_id,)).fetchone()
                 if existing is None:
                     return None
                 old_norm = existing["bn_word"]
-                conn.execute(
+                updated_row = conn.execute(
                     update_sql,
                     (
                         norm,
@@ -1595,29 +1667,20 @@ class DobhashiDB:
                         now_iso,
                         entry_id,
                     ),
-                )
+                ).fetchone()
                 conn.execute(del_queue_sql, (norm,))
 
             self._clear_tombstone(conn, "lexicon", norm)
             if old_norm != norm:
                 self._record_tombstone(conn, "lexicon", old_norm, deleted_by=actor)
-            return self._bump_lexicon_revision(conn)
+            return updated_row, self._bump_lexicon_revision(conn)
 
-        new_rev = self._run_write(_do_update)
-        if new_rev is None:
+        result = self._run_write(_do_update)
+        if result is None:
             return None
+        updated_row, new_rev = result
         self.revision = int(new_rev)
-        row = self._execute_fetchone(
-            """
-            SELECT id, bn_word, pa_clean, pa_vocalized, ipa, category,
-                   allow_suffix_split, priority, bn_canonical, origin,
-                   updated_by, updated_at
-            FROM lexicon_entries
-            WHERE id = ?
-            """,
-            (entry_id,),
-        )
-        return _row_to_entry(row) if row is not None else None
+        return _row_to_entry(updated_row) if updated_row is not None else None
 
     def bulk_upsert_lexicon_entries(
         self,
@@ -1748,17 +1811,48 @@ class DobhashiDB:
     def delete_lexicon_entry(self, bn_word: str, deleted_by: str = "") -> bool:
         """Delete an entry from ``lexicon_entries``, record a tombstone, and bump revision."""
         norm = normalize_bengali(bn_word.strip())
-        sql = self._sql("DELETE FROM lexicon_entries WHERE bn_word = ?")
+        if self.storage_backend == "postgres":
+            now_iso = _utc_now_iso()
+            actor = deleted_by.strip()
+            cte_sql = """
+                WITH del AS (
+                    DELETE FROM lexicon_entries WHERE bn_word = %s RETURNING bn_word
+                ),
+                tomb AS (
+                    INSERT INTO deleted_seeds (entity_type, item_key, deleted_by, deleted_at)
+                    SELECT 'lexicon', del.bn_word, %s, %s FROM del
+                    ON CONFLICT(entity_type, item_key) DO UPDATE SET
+                        deleted_by = excluded.deleted_by,
+                        deleted_at = excluded.deleted_at
+                ),
+                rev AS (
+                    INSERT INTO app_meta (key, value)
+                    SELECT 'lexicon_revision', '1' WHERE EXISTS (SELECT 1 FROM del)
+                    ON CONFLICT(key) DO UPDATE
+                    SET value = CAST(CAST(app_meta.value AS INTEGER) + 1 AS TEXT)
+                    RETURNING value
+                )
+                SELECT (SELECT COUNT(*) FROM del) AS deleted_cnt,
+                       (SELECT value FROM rev) AS new_rev
+            """
+
+            def _do_pg_delete(conn: Any) -> Any:
+                with conn.cursor() as cur:
+                    cur.execute(cte_sql, (norm, actor, now_iso))
+                    return cur.fetchone()
+
+            row = self._run_atomic_stmt(_do_pg_delete)
+            if not row or int(row["deleted_cnt"]) == 0:
+                return False
+            if row["new_rev"] is not None:
+                self.revision = int(row["new_rev"])
+            return True
+
+        sql = "DELETE FROM lexicon_entries WHERE bn_word = ?"
 
         def _do_delete(conn: Any) -> int | None:
-            if self.storage_backend == "postgres":
-                with conn.cursor() as cur:
-                    cur.execute(sql, (norm,))
-                    deleted = cur.rowcount > 0
-            else:
-                cursor = conn.execute(sql, (norm,))
-                deleted = cursor.rowcount > 0
-            if not deleted:
+            cursor = conn.execute(sql, (norm,))
+            if cursor.rowcount <= 0:
                 return None
             self._record_tombstone(conn, "lexicon", norm, deleted_by=deleted_by)
             return self._bump_lexicon_revision(conn)
@@ -1783,31 +1877,63 @@ class DobhashiDB:
         voc_pa = pa_vocalized_prefix.strip() if pa_vocalized_prefix and pa_vocalized_prefix.strip() else clean_pa
         if not norm or not clean_pa:
             raise ValueError("bn_prefix and pa_prefix must be non-empty")
-        upsert_sql = self._sql(
+
+        if self.storage_backend == "postgres":
+            cte_sql = """
+                WITH up AS (
+                    INSERT INTO prefix_rules (bn_prefix, pa_prefix, pa_vocalized_prefix)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT(bn_prefix) DO UPDATE SET
+                        pa_prefix = excluded.pa_prefix,
+                        pa_vocalized_prefix = excluded.pa_vocalized_prefix
+                    RETURNING id, bn_prefix, pa_prefix, pa_vocalized_prefix
+                ),
+                del_t AS (
+                    DELETE FROM deleted_seeds WHERE entity_type = 'prefix' AND item_key = %s
+                ),
+                rev AS (
+                    INSERT INTO app_meta (key, value) VALUES ('lexicon_revision', '1')
+                    ON CONFLICT(key) DO UPDATE
+                    SET value = CAST(CAST(app_meta.value AS INTEGER) + 1 AS TEXT)
+                    RETURNING value
+                )
+                SELECT up.id, up.bn_prefix, up.pa_prefix, up.pa_vocalized_prefix,
+                       rev.value AS new_rev
+                FROM up CROSS JOIN rev
             """
+
+            def _do_pg_upsert(conn: Any) -> Any:
+                with conn.cursor() as cur:
+                    cur.execute(cte_sql, (norm, clean_pa, voc_pa, norm))
+                    return cur.fetchone()
+
+            row = self._run_atomic_stmt(_do_pg_upsert)
+            assert row is not None
+            self.revision = int(row["new_rev"])
+            return PrefixRule(
+                id=row["id"],
+                bn_prefix=row["bn_prefix"],
+                pa_prefix=row["pa_prefix"],
+                pa_vocalized_prefix=row["pa_vocalized_prefix"],
+            )
+
+        upsert_sql = """
             INSERT INTO prefix_rules (bn_prefix, pa_prefix, pa_vocalized_prefix)
             VALUES (?, ?, ?)
             ON CONFLICT(bn_prefix) DO UPDATE SET
                 pa_prefix = excluded.pa_prefix,
                 pa_vocalized_prefix = excluded.pa_vocalized_prefix
-            """
-        )
+            RETURNING id, bn_prefix, pa_prefix, pa_vocalized_prefix
+        """
 
-        def _do_upsert(conn: Any) -> int:
-            if self.storage_backend == "postgres":
-                with conn.cursor() as cur:
-                    cur.execute(upsert_sql, (norm, clean_pa, voc_pa))
-            else:
-                conn.execute(upsert_sql, (norm, clean_pa, voc_pa))
+        def _do_upsert(conn: Any) -> tuple[Any, int]:
+            row = conn.execute(upsert_sql, (norm, clean_pa, voc_pa)).fetchone()
             self._clear_tombstone(conn, "prefix", norm)
-            return self._bump_lexicon_revision(conn)
+            return row, self._bump_lexicon_revision(conn)
 
-        self.revision = int(self._run_write(_do_upsert))
-        row = self._execute_fetchone(
-            "SELECT id, bn_prefix, pa_prefix, pa_vocalized_prefix FROM prefix_rules WHERE bn_prefix = ?",
-            (norm,),
-        )
+        row, new_rev = self._run_write(_do_upsert)
         assert row is not None
+        self.revision = int(new_rev)
         return PrefixRule(
             id=row["id"],
             bn_prefix=row["bn_prefix"],
@@ -1818,17 +1944,48 @@ class DobhashiDB:
     def delete_prefix_rule(self, bn_prefix: str, deleted_by: str = "") -> bool:
         """Delete a prefix rule, record a tombstone, and bump revision."""
         norm = normalize_bengali(bn_prefix.strip())
-        sql = self._sql("DELETE FROM prefix_rules WHERE bn_prefix = ?")
+        if self.storage_backend == "postgres":
+            now_iso = _utc_now_iso()
+            actor = deleted_by.strip()
+            cte_sql = """
+                WITH del AS (
+                    DELETE FROM prefix_rules WHERE bn_prefix = %s RETURNING bn_prefix
+                ),
+                tomb AS (
+                    INSERT INTO deleted_seeds (entity_type, item_key, deleted_by, deleted_at)
+                    SELECT 'prefix', del.bn_prefix, %s, %s FROM del
+                    ON CONFLICT(entity_type, item_key) DO UPDATE SET
+                        deleted_by = excluded.deleted_by,
+                        deleted_at = excluded.deleted_at
+                ),
+                rev AS (
+                    INSERT INTO app_meta (key, value)
+                    SELECT 'lexicon_revision', '1' WHERE EXISTS (SELECT 1 FROM del)
+                    ON CONFLICT(key) DO UPDATE
+                    SET value = CAST(CAST(app_meta.value AS INTEGER) + 1 AS TEXT)
+                    RETURNING value
+                )
+                SELECT (SELECT COUNT(*) FROM del) AS deleted_cnt,
+                       (SELECT value FROM rev) AS new_rev
+            """
+
+            def _do_pg_delete(conn: Any) -> Any:
+                with conn.cursor() as cur:
+                    cur.execute(cte_sql, (norm, actor, now_iso))
+                    return cur.fetchone()
+
+            row = self._run_atomic_stmt(_do_pg_delete)
+            if not row or int(row["deleted_cnt"]) == 0:
+                return False
+            if row["new_rev"] is not None:
+                self.revision = int(row["new_rev"])
+            return True
+
+        sql = "DELETE FROM prefix_rules WHERE bn_prefix = ?"
 
         def _do_delete(conn: Any) -> int | None:
-            if self.storage_backend == "postgres":
-                with conn.cursor() as cur:
-                    cur.execute(sql, (norm,))
-                    deleted = cur.rowcount > 0
-            else:
-                cursor = conn.execute(sql, (norm,))
-                deleted = cursor.rowcount > 0
-            if not deleted:
+            cursor = conn.execute(sql, (norm,))
+            if cursor.rowcount <= 0:
                 return None
             self._record_tombstone(conn, "prefix", norm, deleted_by=deleted_by)
             return self._bump_lexicon_revision(conn)
@@ -1853,31 +2010,63 @@ class DobhashiDB:
         voc_pa = pa_vocalized_suffix.strip() if pa_vocalized_suffix and pa_vocalized_suffix.strip() else clean_pa
         if not norm or not clean_pa:
             raise ValueError("bn_suffix and pa_suffix must be non-empty")
-        upsert_sql = self._sql(
+
+        if self.storage_backend == "postgres":
+            cte_sql = """
+                WITH up AS (
+                    INSERT INTO suffix_rules (bn_suffix, pa_suffix, pa_vocalized_suffix)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT(bn_suffix) DO UPDATE SET
+                        pa_suffix = excluded.pa_suffix,
+                        pa_vocalized_suffix = excluded.pa_vocalized_suffix
+                    RETURNING id, bn_suffix, pa_suffix, pa_vocalized_suffix
+                ),
+                del_t AS (
+                    DELETE FROM deleted_seeds WHERE entity_type = 'suffix' AND item_key = %s
+                ),
+                rev AS (
+                    INSERT INTO app_meta (key, value) VALUES ('lexicon_revision', '1')
+                    ON CONFLICT(key) DO UPDATE
+                    SET value = CAST(CAST(app_meta.value AS INTEGER) + 1 AS TEXT)
+                    RETURNING value
+                )
+                SELECT up.id, up.bn_suffix, up.pa_suffix, up.pa_vocalized_suffix,
+                       rev.value AS new_rev
+                FROM up CROSS JOIN rev
             """
+
+            def _do_pg_upsert(conn: Any) -> Any:
+                with conn.cursor() as cur:
+                    cur.execute(cte_sql, (norm, clean_pa, voc_pa, norm))
+                    return cur.fetchone()
+
+            row = self._run_atomic_stmt(_do_pg_upsert)
+            assert row is not None
+            self.revision = int(row["new_rev"])
+            return SuffixRule(
+                id=row["id"],
+                bn_suffix=row["bn_suffix"],
+                pa_suffix=row["pa_suffix"],
+                pa_vocalized_suffix=row["pa_vocalized_suffix"],
+            )
+
+        upsert_sql = """
             INSERT INTO suffix_rules (bn_suffix, pa_suffix, pa_vocalized_suffix)
             VALUES (?, ?, ?)
             ON CONFLICT(bn_suffix) DO UPDATE SET
                 pa_suffix = excluded.pa_suffix,
                 pa_vocalized_suffix = excluded.pa_vocalized_suffix
-            """
-        )
+            RETURNING id, bn_suffix, pa_suffix, pa_vocalized_suffix
+        """
 
-        def _do_upsert(conn: Any) -> int:
-            if self.storage_backend == "postgres":
-                with conn.cursor() as cur:
-                    cur.execute(upsert_sql, (norm, clean_pa, voc_pa))
-            else:
-                conn.execute(upsert_sql, (norm, clean_pa, voc_pa))
+        def _do_upsert(conn: Any) -> tuple[Any, int]:
+            row = conn.execute(upsert_sql, (norm, clean_pa, voc_pa)).fetchone()
             self._clear_tombstone(conn, "suffix", norm)
-            return self._bump_lexicon_revision(conn)
+            return row, self._bump_lexicon_revision(conn)
 
-        self.revision = int(self._run_write(_do_upsert))
-        row = self._execute_fetchone(
-            "SELECT id, bn_suffix, pa_suffix, pa_vocalized_suffix FROM suffix_rules WHERE bn_suffix = ?",
-            (norm,),
-        )
+        row, new_rev = self._run_write(_do_upsert)
         assert row is not None
+        self.revision = int(new_rev)
         return SuffixRule(
             id=row["id"],
             bn_suffix=row["bn_suffix"],
@@ -1888,17 +2077,48 @@ class DobhashiDB:
     def delete_suffix_rule(self, bn_suffix: str, deleted_by: str = "") -> bool:
         """Delete a suffix rule, record a tombstone, and bump revision."""
         norm = normalize_bengali(bn_suffix.strip())
-        sql = self._sql("DELETE FROM suffix_rules WHERE bn_suffix = ?")
+        if self.storage_backend == "postgres":
+            now_iso = _utc_now_iso()
+            actor = deleted_by.strip()
+            cte_sql = """
+                WITH del AS (
+                    DELETE FROM suffix_rules WHERE bn_suffix = %s RETURNING bn_suffix
+                ),
+                tomb AS (
+                    INSERT INTO deleted_seeds (entity_type, item_key, deleted_by, deleted_at)
+                    SELECT 'suffix', del.bn_suffix, %s, %s FROM del
+                    ON CONFLICT(entity_type, item_key) DO UPDATE SET
+                        deleted_by = excluded.deleted_by,
+                        deleted_at = excluded.deleted_at
+                ),
+                rev AS (
+                    INSERT INTO app_meta (key, value)
+                    SELECT 'lexicon_revision', '1' WHERE EXISTS (SELECT 1 FROM del)
+                    ON CONFLICT(key) DO UPDATE
+                    SET value = CAST(CAST(app_meta.value AS INTEGER) + 1 AS TEXT)
+                    RETURNING value
+                )
+                SELECT (SELECT COUNT(*) FROM del) AS deleted_cnt,
+                       (SELECT value FROM rev) AS new_rev
+            """
+
+            def _do_pg_delete(conn: Any) -> Any:
+                with conn.cursor() as cur:
+                    cur.execute(cte_sql, (norm, actor, now_iso))
+                    return cur.fetchone()
+
+            row = self._run_atomic_stmt(_do_pg_delete)
+            if not row or int(row["deleted_cnt"]) == 0:
+                return False
+            if row["new_rev"] is not None:
+                self.revision = int(row["new_rev"])
+            return True
+
+        sql = "DELETE FROM suffix_rules WHERE bn_suffix = ?"
 
         def _do_delete(conn: Any) -> int | None:
-            if self.storage_backend == "postgres":
-                with conn.cursor() as cur:
-                    cur.execute(sql, (norm,))
-                    deleted = cur.rowcount > 0
-            else:
-                cursor = conn.execute(sql, (norm,))
-                deleted = cursor.rowcount > 0
-            if not deleted:
+            cursor = conn.execute(sql, (norm,))
+            if cursor.rowcount <= 0:
                 return None
             self._record_tombstone(conn, "suffix", norm, deleted_by=deleted_by)
             return self._bump_lexicon_revision(conn)
@@ -1922,7 +2142,7 @@ class DobhashiDB:
             cursor = conn.execute(sql, (norm,))
             return cursor.rowcount > 0
 
-        return bool(self._run_write(_do_delete))
+        return bool(self._run_atomic_stmt(_do_delete))
 
     def clear_review_queue(self) -> int:
         """Delete all rows from ``review_queue`` and return the number removed."""
@@ -1935,7 +2155,7 @@ class DobhashiDB:
             cursor = conn.execute("DELETE FROM review_queue")
             return max(0, int(cursor.rowcount or 0))
 
-        return int(self._run_write(_do_clear))
+        return int(self._run_atomic_stmt(_do_clear))
 
     def get_seed_diff(self) -> dict[str, Any]:
         """Compute added, modified, and deleted lexicon and affix rows versus seed JSON."""
@@ -2095,7 +2315,74 @@ class DobhashiDB:
             else:
                 conn.execute(sql, (norm, auto_output, ipa_guess, snippet))
 
-        self._run_write(_do_log)
+        self._run_atomic_stmt(_do_log)
+
+    def log_review_words_bulk(
+        self,
+        items: list[tuple[str, str, str, str]],
+    ) -> int:
+        """Batch-upsert unseen G2P fallback words into ``review_queue`` in one transaction.
+
+        Each tuple is ``(bn_word, auto_output, ipa_guess, sample_sentence)``.
+        Duplicate words in the same batch are aggregated so ``seen_count`` stays exact.
+        """
+        if not items:
+            return 0
+        aggregated: dict[str, tuple[str, str, str, int]] = {}
+        for bn_word, auto_output, ipa_guess, sample_sentence in items:
+            norm = normalize_bengali(bn_word)
+            if not norm:
+                continue
+            snippet = sample_sentence.strip()[:280]
+            prev = aggregated.get(norm)
+            if prev is None:
+                aggregated[norm] = (auto_output, ipa_guess, snippet, 1)
+            else:
+                existing_sample = prev[2] or snippet
+                aggregated[norm] = (auto_output, ipa_guess, existing_sample, prev[3] + 1)
+        if not aggregated:
+            return 0
+        sql = self._sql(
+            """
+            INSERT INTO review_queue (bn_word, auto_output, ipa_guess, seen_count, sample_sentence)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(bn_word) DO UPDATE SET
+                auto_output = excluded.auto_output,
+                ipa_guess = excluded.ipa_guess,
+                seen_count = review_queue.seen_count + excluded.seen_count,
+                sample_sentence = CASE
+                    WHEN review_queue.sample_sentence = '' THEN excluded.sample_sentence
+                    ELSE review_queue.sample_sentence
+                END
+            """
+        )
+        if len(aggregated) == 1:
+            norm, (auto_output, ipa_guess, snippet, delta) = next(iter(aggregated.items()))
+
+            def _do_one(conn: Any) -> None:
+                if self.storage_backend == "postgres":
+                    with conn.cursor() as cur:
+                        cur.execute(sql, (norm, auto_output, ipa_guess, delta, snippet))
+                else:
+                    conn.execute(sql, (norm, auto_output, ipa_guess, delta, snippet))
+
+            self._run_atomic_stmt(_do_one)
+            return 1
+
+        rows = [
+            (norm, auto_out, ipa, delta, sample)
+            for norm, (auto_out, ipa, sample, delta) in aggregated.items()
+        ]
+
+        def _do_bulk(conn: Any) -> None:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.executemany(sql, rows)
+            else:
+                conn.executemany(sql, rows)
+
+        self._run_write(_do_bulk)
+        return len(rows)
 
     def get_review_queue(self, limit: int = 50) -> list[ReviewItem]:
         """Return review_queue rows ordered by highest ``seen_count``."""
@@ -2170,7 +2457,7 @@ class DobhashiDB:
             now_iso,
         )
         upsert_sql = self._sql(
-            """
+            f"""
             INSERT INTO correction_notes (
                 bn_word, current_pa_clean, current_pa_vocalized, source_layer,
                 ipa_guess, context_sentence, source_page, error_type, note,
@@ -2203,23 +2490,21 @@ class DobhashiDB:
                 ai_model = '',
                 ai_error = '',
                 updated_at = excluded.updated_at
-            RETURNING id, flag_count
+            RETURNING {_NOTE_COLUMNS}
             """
         )
 
-        def _do_upsert(conn: Any) -> tuple[int, bool]:
+        def _do_upsert(conn: Any) -> Any:
             if self.storage_backend == "postgres":
                 with conn.cursor() as cur:
                     cur.execute(upsert_sql, params)
-                    res = cur.fetchone()
-            else:
-                res = conn.execute(upsert_sql, params).fetchone()
-            return int(res["id"]), int(res["flag_count"]) == 1
+                    return cur.fetchone()
+            return conn.execute(upsert_sql, params).fetchone()
 
-        note_id, created = self._run_write(_do_upsert)
-        fetched = self.get_note(note_id)
-        assert fetched is not None
-        return fetched, created
+        row = self._run_atomic_stmt(_do_upsert)
+        assert row is not None
+        note_obj = _row_to_note(row)
+        return note_obj, note_obj.flag_count == 1
 
     def get_note(self, note_id: int) -> CorrectionNote | None:
         row = self._execute_fetchone(
@@ -2314,19 +2599,19 @@ class DobhashiDB:
             params.append(error_type.strip())
         params.append(int(note_id))
 
-        sql = self._sql(f"UPDATE correction_notes SET {', '.join(sets)} WHERE id = ?")
+        sql = self._sql(
+            f"UPDATE correction_notes SET {', '.join(sets)} WHERE id = ? RETURNING {_NOTE_COLUMNS}"
+        )
 
-        def _do_update(conn: Any) -> bool:
+        def _do_update(conn: Any) -> Any:
             if self.storage_backend == "postgres":
                 with conn.cursor() as cur:
                     cur.execute(sql, tuple(params))
-                    return cur.rowcount > 0
-            cursor = conn.execute(sql, tuple(params))
-            return cursor.rowcount > 0
+                    return cur.fetchone()
+            return conn.execute(sql, tuple(params)).fetchone()
 
-        if not self._run_write(_do_update):
-            return None
-        return self.get_note(note_id)
+        row = self._run_atomic_stmt(_do_update)
+        return _row_to_note(row) if row is not None else None
 
     def save_note_ai_suggestion(
         self,
@@ -2339,12 +2624,13 @@ class DobhashiDB:
         clean_error = (error or "").strip()
         if clean_error:
             sql = self._sql(
-                """
+                f"""
                 UPDATE correction_notes
                 SET ai_model = ?,
                     ai_error = ?,
                     updated_at = ?
                 WHERE id = ?
+                RETURNING {_NOTE_COLUMNS}
                 """
             )
             params: tuple[Any, ...] = (
@@ -2363,7 +2649,7 @@ class DobhashiDB:
 
             s = suggestion or {}
             sql = self._sql(
-                """
+                f"""
                 UPDATE correction_notes
                 SET ai_pa_clean = ?,
                     ai_pa_vocalized = ?,
@@ -2380,6 +2666,7 @@ class DobhashiDB:
                     ai_error = ?,
                     updated_at = ?
                 WHERE id = ?
+                RETURNING {_NOTE_COLUMNS}
                 """
             )
             params = (
@@ -2400,17 +2687,82 @@ class DobhashiDB:
                 int(note_id),
             )
 
-        def _do_update(conn: Any) -> bool:
+        def _do_update(conn: Any) -> Any:
             if self.storage_backend == "postgres":
                 with conn.cursor() as cur:
                     cur.execute(sql, params)
-                    return cur.rowcount > 0
-            cursor = conn.execute(sql, params)
-            return cursor.rowcount > 0
+                    return cur.fetchone()
+            return conn.execute(sql, params).fetchone()
 
-        if not self._run_write(_do_update):
-            return None
-        return self.get_note(note_id)
+        row = self._run_atomic_stmt(_do_update)
+        return _row_to_note(row) if row is not None else None
+
+    def save_note_ai_suggestion_and_status(
+        self,
+        note_id: int,
+        suggestion: dict[str, Any],
+        *,
+        model: str,
+        status: str,
+    ) -> CorrectionNote | None:
+        """Persist an AI suggestion and update status in a single atomic statement."""
+        clean_status = (status or "").strip().lower()
+        if not clean_status:
+            raise ValueError("status must be non-empty")
+        conf_raw = suggestion.get("confidence") if suggestion else None
+        confidence: float | None = (
+            None if conf_raw is None or conf_raw == "" else float(conf_raw)
+        )
+        s = suggestion or {}
+        sql = self._sql(
+            f"""
+            UPDATE correction_notes
+            SET status = ?,
+                ai_pa_clean = ?,
+                ai_pa_vocalized = ?,
+                ai_ipa = ?,
+                ai_origin = ?,
+                ai_category = ?,
+                ai_save_mode = ?,
+                ai_root_bn = ?,
+                ai_root_pa_clean = ?,
+                ai_root_pa_vocalized = ?,
+                ai_confidence = ?,
+                ai_reasoning = ?,
+                ai_model = ?,
+                ai_error = '',
+                updated_at = ?
+            WHERE id = ?
+            RETURNING {_NOTE_COLUMNS}
+            """
+        )
+        params = (
+            clean_status,
+            str(s.get("pa_clean", "") or "").strip(),
+            str(s.get("pa_vocalized", "") or "").strip(),
+            str(s.get("ipa", "") or "").strip(),
+            str(s.get("origin", "") or "").strip(),
+            str(s.get("category", "") or "").strip(),
+            str(s.get("save_mode", "") or "").strip(),
+            normalize_bengali(str(s.get("root_bn", "") or "").strip()) if s.get("root_bn") else "",
+            str(s.get("root_pa_clean", "") or "").strip(),
+            str(s.get("root_pa_vocalized", "") or "").strip(),
+            confidence,
+            str(s.get("reasoning", "") or "").strip(),
+            (model or "").strip(),
+            _utc_now_iso(),
+            int(note_id),
+        )
+
+        def _do_update(conn: Any) -> Any:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.execute(sql, params)
+                    return cur.fetchone()
+            return conn.execute(sql, params).fetchone()
+
+        row = self._run_atomic_stmt(_do_update)
+        return _row_to_note(row) if row is not None else None
 
     def mark_note_resolved(
         self,
@@ -2422,7 +2774,7 @@ class DobhashiDB:
     ) -> CorrectionNote | None:
         now_iso = _utc_now_iso()
         sql = self._sql(
-            """
+            f"""
             UPDATE correction_notes
             SET status = 'resolved',
                 resolved_bn_word = ?,
@@ -2431,6 +2783,7 @@ class DobhashiDB:
                 resolved_at = ?,
                 updated_at = ?
             WHERE id = ?
+            RETURNING {_NOTE_COLUMNS}
             """
         )
         params = (
@@ -2442,17 +2795,15 @@ class DobhashiDB:
             int(note_id),
         )
 
-        def _do_resolve(conn: Any) -> bool:
+        def _do_resolve(conn: Any) -> Any:
             if self.storage_backend == "postgres":
                 with conn.cursor() as cur:
                     cur.execute(sql, params)
-                    return cur.rowcount > 0
-            cursor = conn.execute(sql, params)
-            return cursor.rowcount > 0
+                    return cur.fetchone()
+            return conn.execute(sql, params).fetchone()
 
-        if not self._run_write(_do_resolve):
-            return None
-        return self.get_note(note_id)
+        row = self._run_atomic_stmt(_do_resolve)
+        return _row_to_note(row) if row is not None else None
 
     def add_note_comment(
         self,
@@ -2470,25 +2821,64 @@ class DobhashiDB:
             """
             INSERT INTO note_comments (note_id, author_email, body, created_at)
             VALUES (?, ?, ?, ?)
+            RETURNING id
             """
         )
 
         def _do_insert(conn: Any) -> int:
             if self.storage_backend == "postgres":
                 with conn.cursor() as cur:
-                    cur.execute(
-                        sql + " RETURNING id",
-                        (int(note_id), clean_author, clean_body, now_iso),
-                    )
+                    cur.execute(sql, (int(note_id), clean_author, clean_body, now_iso))
                     row = cur.fetchone()
                     return int(row["id"])
-            cursor = conn.execute(sql, (int(note_id), clean_author, clean_body, now_iso))
-            return int(cursor.lastrowid)
+            row = conn.execute(sql, (int(note_id), clean_author, clean_body, now_iso)).fetchone()
+            return int(row["id"])
 
-        comment_id = int(self._run_write(_do_insert))
+        comment_id = int(self._run_atomic_stmt(_do_insert))
         return NoteComment(
             id=comment_id,
             note_id=int(note_id),
+            author_email=clean_author,
+            body=clean_body,
+            created_at=now_iso,
+        )
+
+    def add_note_comment_if_exists(
+        self,
+        note_id: int,
+        *,
+        author_email: str,
+        body: str,
+    ) -> NoteComment | None:
+        """Atomically insert a comment only if ``note_id`` exists, in one round trip."""
+        clean_body = (body or "").strip()
+        if not clean_body:
+            raise ValueError("Comment body must be non-empty")
+        clean_author = (author_email or "").strip()
+        now_iso = _utc_now_iso()
+        sql = self._sql(
+            """
+            INSERT INTO note_comments (note_id, author_email, body, created_at)
+            SELECT ?, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM correction_notes WHERE id = ?)
+            RETURNING id
+            """
+        )
+        nid = int(note_id)
+
+        def _do_insert(conn: Any) -> Any:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.execute(sql, (nid, clean_author, clean_body, now_iso, nid))
+                    return cur.fetchone()
+            return conn.execute(sql, (nid, clean_author, clean_body, now_iso, nid)).fetchone()
+
+        row = self._run_atomic_stmt(_do_insert)
+        if row is None:
+            return None
+        return NoteComment(
+            id=int(row["id"]),
+            note_id=nid,
             author_email=clean_author,
             body=clean_body,
             created_at=now_iso,
@@ -2567,6 +2957,8 @@ class DobhashiDB:
                 notes = excluded.notes,
                 created_by = CASE WHEN excluded.created_by != '' THEN excluded.created_by ELSE golden_tests.created_by END,
                 updated_at = excluded.updated_at
+            RETURNING id, bn_input, expected_clean, expected_vocalized, category,
+                      notes, created_by, created_at, updated_at
             """
         )
         params = (
@@ -2580,25 +2972,76 @@ class DobhashiDB:
             now_iso,
         )
 
-        def _do_upsert(conn: Any) -> None:
+        def _do_upsert(conn: Any) -> Any:
             if self.storage_backend == "postgres":
                 with conn.cursor() as cur:
                     cur.execute(sql, params)
-            else:
-                conn.execute(sql, params)
+                    return cur.fetchone()
+            return conn.execute(sql, params).fetchone()
 
-        self._run_write(_do_upsert)
-        row = self._execute_fetchone(
-            """
-            SELECT id, bn_input, expected_clean, expected_vocalized, category,
-                   notes, created_by, created_at, updated_at
-            FROM golden_tests
-            WHERE bn_input = ?
-            """,
-            (norm,),
-        )
+        row = self._run_atomic_stmt(_do_upsert)
         assert row is not None
         return _row_to_golden_test(row)
+
+    def bulk_upsert_golden_tests(
+        self,
+        items: list[dict[str, Any]],
+        *,
+        created_by: str = "",
+    ) -> int:
+        """Bulk upsert golden regression test cases in a single transaction."""
+        now_iso = _utc_now_iso()
+        actor = created_by.strip()
+        prepared: list[tuple[Any, ...]] = []
+        for item in items:
+            norm = normalize_bengali(str(item.get("bn_input", "")).strip())
+            clean_expected = str(item.get("expected_clean", "")).strip()
+            if not norm or not clean_expected:
+                raise ValueError("bn_input and expected_clean must be non-empty")
+            prepared.append(
+                (
+                    norm,
+                    clean_expected,
+                    str(item.get("expected_vocalized", "") or "").strip(),
+                    (str(item.get("category", "general") or "general").strip() or "general"),
+                    str(item.get("notes", "") or "").strip(),
+                    actor,
+                    now_iso,
+                    now_iso,
+                )
+            )
+        if not prepared:
+            return 0
+        sql = self._sql(
+            """
+            INSERT INTO golden_tests (
+                bn_input, expected_clean, expected_vocalized, category,
+                notes, created_by, created_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(bn_input) DO UPDATE SET
+                expected_clean = excluded.expected_clean,
+                expected_vocalized = excluded.expected_vocalized,
+                category = excluded.category,
+                notes = excluded.notes,
+                created_by = CASE WHEN excluded.created_by != '' THEN excluded.created_by ELSE golden_tests.created_by END,
+                updated_at = excluded.updated_at
+            """
+        )
+
+        def _do_bulk(conn: Any) -> None:
+            if self.storage_backend == "postgres":
+                with conn.cursor() as cur:
+                    cur.executemany(sql, prepared)
+            else:
+                conn.executemany(sql, prepared)
+
+        self._run_write(_do_bulk)
+        return len(prepared)
+
+    def count_golden_tests(self) -> int:
+        row = self._execute_fetchone("SELECT COUNT(*) AS cnt FROM golden_tests")
+        return int(row["cnt"]) if row is not None else 0
 
     def list_golden_tests(self, category: str | None = None) -> list[GoldenTest]:
         if category and category.strip() and category.strip().lower() != "all":
@@ -2634,7 +3077,7 @@ class DobhashiDB:
             cursor = conn.execute(sql, (int(test_id),))
             return cursor.rowcount > 0
 
-        return bool(self._run_write(_do_delete))
+        return bool(self._run_atomic_stmt(_do_delete))
 
     # --- Workbench settings (with encrypted API key support) ---
 

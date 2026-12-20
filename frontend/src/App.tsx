@@ -11,6 +11,7 @@ import { TranslatorTab } from "./tabs/TranslatorTab";
 import { WikiTab } from "./tabs/WikiTab";
 import type {
   MeResponse,
+  NoteStatusCounts,
   TabId,
   ToastKind,
   ToastMessage,
@@ -77,17 +78,20 @@ export function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const applyNoteCounts = useCallback((counts: NoteStatusCounts) => {
+    const activeTotal =
+      (counts.open ?? 0) + (counts.ai_ready ?? 0) + (counts.needs_discussion ?? 0);
+    setOpenNotesCount(activeTotal);
+  }, []);
+
   const refreshOpenNotesCount = useCallback(async () => {
     try {
       const res = await api.listNotes({ status: "active", limit: 1 });
-      const c = res.counts || {};
-      const activeTotal =
-        (c.open ?? 0) + (c.ai_ready ?? 0) + (c.needs_discussion ?? 0);
-      setOpenNotesCount(activeTotal);
+      applyNoteCounts(res.counts || {});
     } catch {
       // Quietly keep previous count when unauthenticated or offline
     }
-  }, []);
+  }, [applyNoteCounts]);
 
   useEffect(() => {
     api
@@ -230,6 +234,7 @@ export function App() {
             initialSourcePage={hashParams.get("source") || ""}
             writesEnabled={writesEnabled}
             onNotesChanged={() => void refreshOpenNotesCount()}
+            onCountsUpdated={applyNoteCounts}
             onClearSourceFilter={clearSourceFilterHash}
             onToast={pushToast}
           />
