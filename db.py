@@ -47,6 +47,7 @@ def _default_sqlite_path() -> str:
 DEFAULT_DB_PATH = _default_sqlite_path()
 DEFAULT_LEXICON_JSON = Path(__file__).resolve().parent / "data" / "perso_arabic_lexicon.json"
 DEFAULT_AFFIX_JSON = Path(__file__).resolve().parent / "data" / "affix_rules.json"
+SCHEMA_VERSION = "2"
 
 
 def _utc_now_iso() -> str:
@@ -569,7 +570,15 @@ class DobhashiDB:
 
         self._pg_mod = psycopg
         self._dict_row = dict_row
-        self.conn = psycopg.connect(self.db_path, autocommit=False, row_factory=dict_row)
+        # autocommit=True prevents read queries from leaving connections
+        # IDLE IN TRANSACTION (which blocks DDL / PgBouncer transaction pooling).
+        # Writes run inside explicit ``with self.conn.transaction():`` blocks.
+        self.conn = psycopg.connect(
+            self.db_path,
+            autocommit=True,
+            connect_timeout=10,
+            row_factory=dict_row,
+        )
 
     def _pg_reconnect(self) -> None:
         try:
@@ -578,7 +587,10 @@ class DobhashiDB:
         except Exception:
             pass
         self.conn = self._pg_mod.connect(
-            self.db_path, autocommit=False, row_factory=self._dict_row
+            self.db_path,
+            autocommit=True,
+            connect_timeout=10,
+            row_factory=self._dict_row,
         )
 
     def _sql(self, query: str) -> str:
@@ -621,23 +633,17 @@ class DobhashiDB:
         """Execute a transactional write callable, retrying once on dropped Postgres connections."""
         with self._lock:
             if self.storage_backend == "postgres":
-                try:
-                    result = fn(self.conn)
-                    if not self._in_batch:
-                        self.conn.commit()
-                    return result
-                except (self._pg_mod.OperationalError, self._pg_mod.InterfaceError):
-                    self._pg_reconnect()
-                    result = fn(self.conn)
-                    if not self._in_batch:
-                        self.conn.commit()
-                    return result
-                except Exception:
+                for attempt in range(2):
                     try:
-                        self.conn.rollback()
-                    except Exception:
-                        pass
-                    raise
+                        if self._in_batch:
+                            return fn(self.conn)
+                        with self.conn.transaction():
+                            return fn(self.conn)
+                    except (self._pg_mod.OperationalError, self._pg_mod.InterfaceError):
+                        if attempt == 0 and not self._in_batch:
+                            self._pg_reconnect()
+                            continue
+                        raise
             result = fn(self.conn)
             if not self._in_batch:
                 self.conn.commit()
@@ -659,20 +665,36 @@ class DobhashiDB:
     def begin_batch(self) -> None:
         self._lock.acquire()
         self._in_batch = True
+        if self.storage_backend == "postgres":
+            try:
+                self.conn.execute("BEGIN")
+            except Exception:
+                self._in_batch = False
+                self._lock.release()
+                raise
 
     def end_batch(self) -> None:
         try:
             self._in_batch = False
-            self.conn.commit()
+            if self.storage_backend == "postgres":
+                self.conn.execute("COMMIT")
+            else:
+                self.conn.commit()
         finally:
             self._lock.release()
 
     def init_schema(self) -> None:
         """Create tables and apply non-destructive migrations for existing databases."""
         if self.storage_backend == "postgres":
-            ddl = """
-                SELECT pg_advisory_xact_lock(7240981);
+            # Fast-path read-only check: skip advisory locks & DDL on warm/existing
+            # schemas so serverless cold starts never contend on ACCESS EXCLUSIVE locks.
+            try:
+                if self._get_meta("schema_version") == SCHEMA_VERSION:
+                    return
+            except Exception:
+                pass
 
+            ddl = """
                 CREATE TABLE IF NOT EXISTS lexicon_entries (
                     id SERIAL PRIMARY KEY,
                     bn_word TEXT NOT NULL UNIQUE,
@@ -687,9 +709,6 @@ class DobhashiDB:
                     updated_by TEXT NOT NULL DEFAULT '',
                     updated_at TEXT NOT NULL DEFAULT ''
                 );
-
-                ALTER TABLE lexicon_entries ADD COLUMN IF NOT EXISTS updated_by TEXT NOT NULL DEFAULT '';
-                ALTER TABLE lexicon_entries ADD COLUMN IF NOT EXISTS updated_at TEXT NOT NULL DEFAULT '';
 
                 CREATE TABLE IF NOT EXISTS prefix_rules (
                     id SERIAL PRIMARY KEY,
@@ -802,7 +821,36 @@ class DobhashiDB:
 
             def _pg_init(conn: Any) -> None:
                 with conn.cursor() as cur:
+                    cur.execute("SELECT pg_advisory_xact_lock(7240981)")
+                    cur.execute("SELECT to_regclass('public.app_meta') AS tbl")
+                    has_meta = cur.fetchone()
+                    if has_meta and has_meta.get("tbl"):
+                        cur.execute(
+                            "SELECT value FROM app_meta WHERE key = %s",
+                            ("schema_version",),
+                        )
+                        ver_row = cur.fetchone()
+                        if ver_row and str(ver_row["value"]) == SCHEMA_VERSION:
+                            return
+
                     cur.execute(ddl)
+                    # Only run ALTER TABLE (ACCESS EXCLUSIVE lock) if columns are actually missing.
+                    cur.execute(
+                        """
+                        SELECT column_name
+                        FROM information_schema.columns
+                        WHERE table_schema = 'public' AND table_name = 'lexicon_entries'
+                        """
+                    )
+                    existing_cols = {r["column_name"] for r in cur.fetchall()}
+                    if "updated_by" not in existing_cols:
+                        cur.execute(
+                            "ALTER TABLE lexicon_entries ADD COLUMN updated_by TEXT NOT NULL DEFAULT ''"
+                        )
+                    if "updated_at" not in existing_cols:
+                        cur.execute(
+                            "ALTER TABLE lexicon_entries ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''"
+                        )
                     cur.executemany(
                         """
                         INSERT INTO workbench_settings (key, value, updated_by, updated_at)
@@ -810,6 +858,13 @@ class DobhashiDB:
                         ON CONFLICT (key) DO NOTHING
                         """,
                         default_settings_rows,
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO app_meta (key, value) VALUES (%s, %s)
+                        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+                        """,
+                        ("schema_version", SCHEMA_VERSION),
                     )
 
             self._run_write(_pg_init)
@@ -1128,6 +1183,23 @@ class DobhashiDB:
             def _pg_seed(conn: Any) -> int:
                 with conn.cursor() as cur:
                     cur.execute("SELECT pg_advisory_xact_lock(7240982)")
+                    if not force:
+                        cur.execute("SELECT value FROM app_meta WHERE key = %s", ("seed_hash",))
+                        hash_row = cur.fetchone()
+                        cur.execute("SELECT COUNT(*) AS cnt FROM lexicon_entries")
+                        cnt_row = cur.fetchone()
+                        if (
+                            hash_row
+                            and str(hash_row["value"]) == current_hash
+                            and cnt_row
+                            and int(cnt_row["cnt"]) > 0
+                        ):
+                            cur.execute(
+                                "SELECT value FROM app_meta WHERE key = %s",
+                                ("lexicon_revision",),
+                            )
+                            rev_row = cur.fetchone()
+                            return int(rev_row["value"]) if rev_row else 0
                 del_lex, del_pref, del_suff = self._load_tombstone_sets(conn)
                 lex_rows = [row for row in all_lex_rows if row[0] not in del_lex]
                 origin_rows = [row for row in all_origin_rows if row[1] not in del_lex]

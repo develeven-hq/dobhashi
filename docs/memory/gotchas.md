@@ -21,7 +21,11 @@ Do **not** re-introduce built SPA files into `public/`. Vercel serves `public/*`
 
 Vercel's Python runtime resolves packages from `uv.lock` whenever `uv.lock` is present, ignoring un-locked edits in `requirements.txt` or `pyproject.toml`. Always run `uv lock` and commit the updated lockfile after adding or upgrading Python dependencies.
 
-## 4. Oversized Wikipedia Pages Unwrap `<w>` Spans In-Place
+## 4. Postgres `autocommit=True` & Lazy DB Init Prevent Deploy Deadlocks
+
+Never connect to Neon Postgres with `autocommit=False` without ending read transactions, and never run `ALTER TABLE` unconditionally on cold start: a lingering `IDLE IN TRANSACTION` read holds an `ACCESS SHARE` lock that deadlocks a new deployment's `ALTER TABLE` (`ACCESS EXCLUSIVE`), freezing every cold-starting instance for 60s. `db.py` uses `autocommit=True` with explicit `with conn.transaction():` write blocks and a read-only `app_meta['schema_version']` fast-path; `web_app.py` initializes `DobhashiDB` lazily under a lock so `/`, `/assets/*`, `/favicon.ico`, and `/api/me` never block on Postgres.
+
+## 5. Oversized Wikipedia Pages Unwrap `<w>` Spans In-Place
 
 Vercel enforces a 4.5 MB response body limit (`MAX_WIKI_RESPONSE_BYTES = 4_200_000` margin in `web_app.py`). Interactive Wikipedia pages wrap every transliterated word in `<w>` spans for Flag Mode and Bengali Gloss, which can push long articles over the limit. When that happens, `wiki_demo.py` unwraps the `<w>` spans in-place and shows `FALLBACK_SIZE_NOTICE` rather than crashing or failing the request.
 

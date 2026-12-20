@@ -1748,12 +1748,13 @@ class TestInteractiveWikiMarkup(unittest.TestCase):
 class _LiveTestClient:
     """Minimal real-HTTP client backed by an ephemeral uvicorn thread."""
 
-    def __init__(self, app) -> None:
+    def __init__(self, app, *, ready_path: str = "/api/health") -> None:
         import socket
         import threading
         import uvicorn
 
         self.app = app
+        self.ready_path = ready_path
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._sock.bind(("127.0.0.1", 0))
         self.port = self._sock.getsockname()[1]
@@ -1770,7 +1771,7 @@ class _LiveTestClient:
         self.thread.start()
         for _ in range(100):
             try:
-                resp = self._requests.get(f"{self.base_url}/api/health", timeout=1)
+                resp = self._requests.get(f"{self.base_url}{self.ready_path}", timeout=1)
                 if resp.status_code in (200, 401, 403):
                     break
             except self._requests.RequestException:
@@ -2375,6 +2376,71 @@ class TestWorkbenchAPI(unittest.TestCase):
                 self.assertEqual(err_res.status_code, 502)
                 self.assertEqual(err_res.json()["detail"], "AIProviderError")
                 self.assertEqual(err_res.json()["note"]["ai_error"], "AIProviderError")
+
+    def test_static_routes_do_not_block_on_db_initialization(self) -> None:
+        from web_app import create_app
+
+        with patch("web_app.DobhashiDB") as mock_db_cls:
+            app = create_app(db_path=self.db_path)
+            with _LiveTestClient(app, ready_path="/api/me") as client:
+                r_index = client.get("/")
+                self.assertEqual(r_index.status_code, 200)
+                r_fav = client.get("/favicon.ico")
+                self.assertEqual(r_fav.status_code, 204)
+                r_me = client.get("/api/me")
+                self.assertEqual(r_me.status_code, 200)
+                mock_db_cls.assert_not_called()
+
+    def test_postgres_autocommit_and_schema_version_fast_path(self) -> None:
+        import sys
+        from unittest.mock import MagicMock
+        import db as db_mod
+
+        fake_conn = MagicMock()
+        fake_cur = MagicMock()
+        fake_cur.__enter__.return_value = fake_cur
+        fake_cur.__exit__.return_value = False
+        # First query: _get_meta('schema_version') -> matches SCHEMA_VERSION
+        # Second query: _get_meta('seed_hash') -> matches current seed hash
+        # Third query: count_lexicon() -> 724
+        # Fourth query: get_lexicon_revision() -> 3
+        seed_hash = db_mod._compute_seed_hash(
+            db_mod.DEFAULT_LEXICON_JSON, db_mod.DEFAULT_AFFIX_JSON
+        )
+        fake_cur.fetchone.side_effect = [
+            {"value": db_mod.SCHEMA_VERSION},
+            {"value": seed_hash},
+            {"cnt": 724},
+            {"value": "3"},
+        ]
+        fake_conn.cursor.return_value = fake_cur
+
+        fake_psycopg = MagicMock()
+        fake_psycopg.OperationalError = RuntimeError
+        fake_psycopg.InterfaceError = RuntimeError
+        fake_psycopg.connect.return_value = fake_conn
+
+        fake_rows = MagicMock()
+        fake_rows.dict_row = object()
+
+        with patch.dict(
+            sys.modules,
+            {"psycopg": fake_psycopg, "psycopg.rows": fake_rows},
+        ):
+            pg_db = db_mod.DobhashiDB(database_url="postgresql://user:pass@host/db")
+
+        self.assertEqual(pg_db.storage_backend, "postgres")
+        self.assertEqual(pg_db.revision, 3)
+        connect_kwargs = fake_psycopg.connect.call_args.kwargs
+        self.assertTrue(connect_kwargs["autocommit"])
+        self.assertEqual(connect_kwargs["connect_timeout"], 10)
+        # Fast-path must NOT open a write transaction or execute any DDL/ALTER TABLE
+        fake_conn.transaction.assert_not_called()
+        executed_sql = " ".join(
+            str(call.args[0]) for call in fake_cur.execute.call_args_list if call.args
+        )
+        self.assertNotIn("ALTER TABLE", executed_sql)
+        self.assertNotIn("pg_advisory_xact_lock", executed_sql)
 
 
 class TestReadmeSync(unittest.TestCase):

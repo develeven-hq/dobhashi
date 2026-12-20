@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 from collections import Counter
 from contextlib import asynccontextmanager
 from dataclasses import asdict
@@ -23,7 +24,7 @@ from typing import Any, Literal
 from urllib.parse import quote, urlencode, urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 import ai_nim
@@ -427,33 +428,38 @@ def create_app(
     )
 
     state: dict[str, object] = {}
+    db_init_lock = threading.Lock()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        db = DobhashiDB(
-            db_path=db_path,
-            database_url=database_url,
-            check_same_thread=False,
-        )
-        engine = DobhashiEngine(db=db)
-        state["db"] = db
-        state["engine"] = engine
+        # Keep ASGI startup non-blocking so static SPA assets (/, /assets/*, /api/me)
+        # serve immediately without waiting on remote Postgres cold starts.
         try:
             yield
         finally:
-            engine.close()
-            db.close()
+            engine = state.pop("engine", None)
+            db = state.pop("db", None)
+            if engine is not None:
+                engine.close()  # type: ignore[union-attr]
+            if db is not None:
+                db.close()  # type: ignore[union-attr]
 
     def get_db() -> DobhashiDB:
-        if "db" not in state:
-            db = DobhashiDB(
-                db_path=db_path,
-                database_url=database_url,
-                check_same_thread=False,
-            )
-            state["db"] = db
-            state["engine"] = DobhashiEngine(db=db)
-        return state["db"]  # type: ignore[return-value]
+        db = state.get("db")
+        if db is not None:
+            return db  # type: ignore[return-value]
+        with db_init_lock:
+            db = state.get("db")
+            if db is None:
+                created_db = DobhashiDB(
+                    db_path=db_path,
+                    database_url=database_url,
+                    check_same_thread=False,
+                )
+                state["db"] = created_db
+                state["engine"] = DobhashiEngine(db=created_db)
+                db = created_db
+            return db  # type: ignore[return-value]
 
     def get_engine() -> DobhashiEngine:
         get_db()
@@ -534,6 +540,10 @@ def create_app(
         if not index_path.exists():
             raise HTTPException(status_code=500, detail="index.html not found.")
         return FileResponse(index_path, media_type="text/html; charset=utf-8")
+
+    @fastapi_app.get("/favicon.ico", include_in_schema=False)
+    def serve_favicon() -> Response:
+        return Response(status_code=204)
 
     @fastapi_app.get("/wiki-overlay.js", dependencies=[Depends(require_api_user)])
     def serve_wiki_overlay_js() -> FileResponse:
