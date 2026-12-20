@@ -2391,8 +2391,25 @@ class TestWorkbenchAPI(unittest.TestCase):
             with _LiveTestClient(app, ready_path="/api/me") as client:
                 r_index = client.get("/")
                 self.assertEqual(r_index.status_code, 200)
+                self.assertIn('href="/favicon.svg"', r_index.text)
+                self.assertIn('href="/favicon.ico"', r_index.text)
+                self.assertIn('href="/apple-touch-icon.png"', r_index.text)
+
                 r_fav = client.get("/favicon.ico")
-                self.assertEqual(r_fav.status_code, 204)
+                self.assertEqual(r_fav.status_code, 200)
+                self.assertIn("image/x-icon", r_fav.headers.get("content-type", ""))
+                self.assertTrue(r_fav.content.startswith(b"\x00\x00\x01\x00"))
+
+                r_svg = client.get("/favicon.svg")
+                self.assertEqual(r_svg.status_code, 200)
+                self.assertIn("image/svg+xml", r_svg.headers.get("content-type", ""))
+                self.assertIn("<svg", r_svg.text)
+
+                r_apple = client.get("/apple-touch-icon.png")
+                self.assertEqual(r_apple.status_code, 200)
+                self.assertIn("image/png", r_apple.headers.get("content-type", ""))
+                self.assertTrue(r_apple.content.startswith(b"\x89PNG\r\n\x1a\n"))
+
                 r_me = client.get("/api/me")
                 self.assertEqual(r_me.status_code, 200)
                 mock_db_cls.assert_not_called()

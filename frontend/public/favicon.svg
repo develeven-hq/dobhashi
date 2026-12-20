@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#222a27" />
+      <stop offset="100%" stop-color="#171d1b" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4e7bf" />
+      <stop offset="100%" stop-color="#dec684" />
+    </linearGradient>
+    <clipPath id="tile">
+      <rect x="2" y="2" width="60" height="60" rx="14" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <rect x="2" y="2" width="60" height="60" fill="url(#bg)" />
+    <!-- Signature Dobhashi masthead emerald band -->
+    <rect x="2" y="53" width="60" height="9" fill="#0f5c4d" />
+    <rect x="2" y="52" width="60" height="1.5" fill="#1b8a74" opacity="0.75" />
+  </g>
+
+  <!-- Crisp emerald border so the dark tile stays distinct on dark browser tabs -->
+  <rect
+    x="3"
+    y="3"
+    width="58"
+    height="58"
+    rx="13"
+    fill="none"
+    stroke="#167c68"
+    stroke-width="2.2"
+  />
+
+  <!-- Calligraphic Perso-Arabic Dal (د) for Dobhashi (دوبھاشی) -->
+  <path
+    d="M 29.2 11.2
+       C 34.4 14.2, 41.6 20.0, 45.4 27.6
+       C 47.7 32.2, 47.4 37.6, 43.8 41.2
+       C 39.6 45.3, 31.4 46.2, 21.4 45.1
+       C 18.7 44.8, 16.5 44.0, 15.2 43.0
+       L 17.0 38.2
+       C 19.6 39.2, 23.2 39.8, 27.4 39.7
+       C 34.2 39.5, 38.8 37.9, 40.3 35.1
+       C 41.6 32.6, 40.0 28.4, 35.6 24.4
+       C 32.2 21.3, 28.4 19.1, 24.8 17.6
+       Z"
+    fill="url(#gold)"
+  />
+</svg>

@@ -39,6 +39,7 @@ WEB_DIST_DIR = BASE_DIR / "web_dist"
 PUBLIC_DIR = BASE_DIR / "public"
 LEGACY_STATIC_INDEX = BASE_DIR / "static" / "index.html"
 OVERLAY_FALLBACK_DIR = BASE_DIR / "frontend" / "wiki-overlay"
+FRONTEND_PUBLIC_DIR = BASE_DIR / "frontend" / "public"
 README_PATH = BASE_DIR / "README.md"
 
 MAX_WIKI_RESPONSE_BYTES = 4_200_000  # Keep margin below Vercel's 4.5 MB body cap
@@ -70,6 +71,13 @@ def _resolve_overlay_asset(filename: str) -> Path:
     if dist_file.is_file():
         return dist_file
     return OVERLAY_FALLBACK_DIR / filename
+
+
+def _resolve_public_asset(filename: str) -> Path:
+    dist_file = WEB_DIST_DIR / filename
+    if dist_file.is_file():
+        return dist_file
+    return FRONTEND_PUBLIC_DIR / filename
 
 
 def _safe_redirect_path(request: Request) -> str:
@@ -542,8 +550,37 @@ def create_app(
         return FileResponse(index_path, media_type="text/html; charset=utf-8")
 
     @fastapi_app.get("/favicon.ico", include_in_schema=False)
-    def serve_favicon() -> Response:
-        return Response(status_code=204)
+    def serve_favicon_ico() -> Response:
+        icon_path = _resolve_public_asset("favicon.ico")
+        if not icon_path.is_file():
+            return Response(status_code=204)
+        return FileResponse(
+            icon_path,
+            media_type="image/x-icon",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
+    @fastapi_app.get("/favicon.svg", include_in_schema=False)
+    def serve_favicon_svg() -> FileResponse:
+        icon_path = _resolve_public_asset("favicon.svg")
+        if not icon_path.is_file():
+            raise HTTPException(status_code=404, detail="favicon.svg not found.")
+        return FileResponse(
+            icon_path,
+            media_type="image/svg+xml",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
+    @fastapi_app.get("/apple-touch-icon.png", include_in_schema=False)
+    def serve_apple_touch_icon() -> FileResponse:
+        icon_path = _resolve_public_asset("apple-touch-icon.png")
+        if not icon_path.is_file():
+            raise HTTPException(status_code=404, detail="apple-touch-icon.png not found.")
+        return FileResponse(
+            icon_path,
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
 
     @fastapi_app.get("/wiki-overlay.js", dependencies=[Depends(require_api_user)])
     def serve_wiki_overlay_js() -> FileResponse:
