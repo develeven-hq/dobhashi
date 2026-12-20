@@ -16,12 +16,12 @@ Pronunciation-preserving Bengali (`bn`) to Perso-Arabic (`bn-Arab`) transliterat
 | --- | --- |
 | `g2p.py` | Bengali normalization (NFC + precomposed `য়`/`ড়`/`ঢ়` + split-kar), variant folding (`VARIANT_FOLD_TABLE`), and rule-based Bengali G2P (`Phoneme`, `g2p_phonemes`, `bengali_to_ipa`). |
 | `renderer.py` | Phoneme-to-Perso-Arabic Urdu/Shahmukhi Unicode renderer (`clean` and `vocalized` modes, `CONSONANT_MAP`, hamza hiatus, Bari Ye final glide). |
-| `db.py` | Dual-backend SQLite / PostgreSQL store managing 10 tables (`lexicon_entries`, `prefix_rules`, `suffix_rules`, `review_queue`, `app_meta`, `deleted_seeds`, `correction_notes`, `note_comments`, `golden_tests`, `workbench_settings`). |
+| `db.py` | Dual-backend SQLite / PostgreSQL store managing 10 tables (`lexicon_entries`, `prefix_rules`, `suffix_rules`, `review_queue`, `app_meta`, `deleted_seeds`, `correction_notes`, `note_comments`, `golden_tests`, `workbench_settings`) with Postgres `autocommit=True`, `schema_version` fast-path, tombstones, and `lexicon_revision` coherence. |
 | `engine.py` | 7-layer transliteration pipeline (`DobhashiEngine`) with in-memory snapshots, `lexicon_revision` cache coherence, `batch_mode()`, and `preview_with_candidate()`. |
 | `auth.py` | Cloudflare Access RS256 JWT verification (`CloudflareAccessVerifier`), optional `DOBHASHI_ADMIN_TOKEN`, and local dev auth fallback. |
-| `ai_nim.py` | SSRF-hardened NVIDIA NIM / OpenAI-compatible client with `<think>`-safe JSON parsing, deterministic few-shot selection, and secret scrubbing. |
+| `ai_nim.py` | SSRF-hardened NVIDIA NIM / OpenAI-compatible client with reasoning control, chat-only model filtering, live chat probes, `<think>`-safe JSON parsing, deterministic few-shot selection, and secret scrubbing. |
 | `wiki_demo.py` | Wikimedia REST HTML converter injecting RTL layout, protected LTR `<bdi>` spans, Flag Mode + Bengali Gloss overlay, and size-cap `<w>` unwrap fallback. |
-| `web_app.py` | FastAPI API, auth-gated `web_dist/` SPA serving, Wikipedia proxy, AI endpoints, and seed diff/export routes. |
+| `web_app.py` | FastAPI API with lazy lock-guarded DB init, auth-gated `web_dist/` SPA serving, Wikipedia proxy, AI endpoints, and seed diff/export routes. |
 | `frontend/` | React + TypeScript + Vite SPA (7 tabs: Translator, Notes, Lexicon & Rules, Scanner, Golden Tests, Wikipedia, Settings) building into `web_dist/`. |
 | `data/` | Canonical JSON seeds: `perso_arabic_lexicon.json` and `affix_rules.json`. |
 | `scripts/` | `sync_readme.py` (living README generator/checker), `verify.sh`, `export_lexicon.py`, `import_wiktionary.py`. |

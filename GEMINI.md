@@ -3,12 +3,12 @@
 - **Architecture:** Pronunciation-preserving Bengali-to-Perso-Arabic (Dobhashi) transliteration engine and collaborative review studio:
   - `g2p.py`: NFC + precomposed nukta normalization (`য়`/`ড়`/`ঢ়`), split-kar merging, variant folding (`VARIANT_FOLD_TABLE`), and rule-based Bengali G2P (`g2p_phonemes`, `bengali_to_ipa`).
   - `renderer.py`: Urdu/Shahmukhi Unicode renderer producing `clean` and `vocalized` modes (`CONSONANT_MAP`, vowel hiatus hamza carriers, final glide `ے`).
-  - `db.py`: Dual-backend SQLite/PostgreSQL store (10 tables: `lexicon_entries`, `prefix_rules`, `suffix_rules`, `review_queue`, `app_meta`, `deleted_seeds`, `correction_notes`, `note_comments`, `golden_tests`, `workbench_settings`) with SHA-256 seed fingerprinting, tombstones, `lexicon_revision` coherence, and Fernet-encrypted AI API keys.
+  - `db.py`: Dual-backend SQLite/PostgreSQL store (10 tables: `lexicon_entries`, `prefix_rules`, `suffix_rules`, `review_queue`, `app_meta`, `deleted_seeds`, `correction_notes`, `note_comments`, `golden_tests`, `workbench_settings`) with Postgres `autocommit=True` + `schema_version` fast-path, SHA-256 seed fingerprinting, tombstones, `lexicon_revision` coherence, and Fernet-encrypted AI API keys.
   - `engine.py`: 7-layer pipeline (`DobhashiEngine`) with in-memory snapshot caching, `batch_mode()`, and `preview_with_candidate()`.
   - `auth.py`: Cloudflare Access RS256 JWT gate, optional `DOBHASHI_ADMIN_TOKEN`, and local dev auth fallback.
-  - `ai_nim.py`: SSRF-hardened NVIDIA NIM / OpenAI-compatible client with `<think>`-safe JSON parsing, few-shot selection, and secret scrubbing.
+  - `ai_nim.py`: SSRF-hardened NVIDIA NIM / OpenAI-compatible client with reasoning control, chat-only model filtering, live chat probes, `<think>`-safe JSON parsing, few-shot selection, and secret scrubbing.
   - `wiki_demo.py`: Wikimedia REST RTL HTML converter with Flag Mode + Bengali Gloss overlay and oversized `<w>` unwrap fallback.
-  - `web_app.py`: FastAPI API, Wikipedia proxy, and auth-gated SPA serving from `web_dist/` (no `public/` Edge CDN bypass).
+  - `web_app.py`: FastAPI API with lazy lock-guarded DB init, Wikipedia proxy, and auth-gated SPA serving from `web_dist/` (no `public/` Edge CDN bypass).
   - `frontend/`: React + TypeScript + Vite SPA (7 tabs: Translator, Notes, Lexicon & Rules, Scanner, Golden Tests, Wikipedia, Settings) building to `web_dist/`.
   - `data/`: Seed JSON files (`perso_arabic_lexicon.json`, `affix_rules.json`).
   - `scripts/`: `sync_readme.py` (living README generator/checker), `verify.sh`, `export_lexicon.py`, `import_wiktionary.py`.
@@ -27,5 +27,5 @@
   - Export custom overrides: `.venv/bin/python scripts/export_lexicon.py --only-custom --output custom_overrides.json`
 - **Environment Variables:** `DOBHASHI_DB_PATH`, `DATABASE_URL` / `DATABASE_URL_POOLED` / `POSTGRES_URL`, `CF_ACCESS_AUD`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_ALLOWED_EMAILS`, `DOBHASHI_PUBLIC_ORIGIN`, `DOBHASHI_SETTINGS_SECRET`, `NVIDIA_NIM_API_KEY`, `DOBHASHI_DEV_USER`, `DOBHASHI_ADMIN_TOKEN`, `DOBHASHI_READ_ONLY`, `DOBHASHI_WIKI_USER_AGENT`.
 - **Shared In-Repo Memory:** `docs/memory/{Hub.md,state.md,decisions.md,gotchas.md}` (Git-synced, secret-free).
-- **Living Documentation & Maintenance Rule:** Whenever transliteration rules, G2P, renderer, affixes, or lexicon seeds change, run `.venv/bin/python scripts/sync_readme.py --write` and update `README.md` prose + Transliteration Changelog before committing. Never commit secrets, personal emails, API keys, DB URLs, or private local filesystem paths.
+- **Living Documentation & Maintenance Rule:** Whenever transliteration rules, G2P, renderer, affixes, or lexicon seeds change, run `.venv/bin/python scripts/sync_readme.py --write` and update `README.md` prose + Transliteration Changelog before committing. Whenever Python deps change in `pyproject.toml`, run `uv lock` and commit `uv.lock` (Vercel resolves Python deps from `uv.lock`). Never commit secrets, personal emails, API keys, DB URLs, or private local filesystem paths.
 - **Teammate Onboarding:** See `teammate_prompt.md`.

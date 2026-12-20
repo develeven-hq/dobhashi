@@ -37,3 +37,13 @@ Record durable *why* decisions here so teammates do not accidentally undo them.
 
 - **Decision:** Embed 5 marked reference blocks (`AUTO_LEXICON_STATS`, `AUTO_PREFIX_RULES`, `AUTO_SUFFIX_RULES`, `AUTO_RENDERER_MAP`, `AUTO_VARIANT_RULES`) in `README.md` generated from live `g2p.py`, `renderer.py`, `engine.py`, and `data/*.json`, and run `scripts/sync_readme.py --check` inside `./scripts/verify.sh verify-fast`.
 - **Why:** Documentation drifts quickly when linguists and developers iterate on rules. Automated drift checks make stale rule tables fail CI immediately.
+
+## 7. Postgres `autocommit=True`, `schema_version` Fast-Path & Lazy DB Init
+
+- **Decision:** Connect to PostgreSQL with `autocommit=True` (`connect_timeout=10`) and wrap writes in explicit `with self.conn.transaction():` blocks; skip DDL and advisory locks on warm schemas via a read-only `app_meta['schema_version']` check; and initialize `DobhashiDB` lazily under a `threading.Lock` in `web_app.py` instead of eagerly in ASGI `lifespan`.
+- **Why:** With `autocommit=False`, read queries left connections `IDLE IN TRANSACTION` holding `ACCESS SHARE` locks, deadlocking new Vercel deployments that ran `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` (`ACCESS EXCLUSIVE` lock) during `lifespan` and timing out every route (including `/` and `/assets/*`) at 60s. Lazy init + `autocommit=True` + `schema_version` fast-path keeps cold starts sub-second and compatible with Neon PgBouncer pooling.
+
+## 8. NVIDIA NIM Reasoning Control, Chat-Only Model Filtering & Live Chat Probes
+
+- **Decision:** Scope `NVIDIA_NIM_API_KEY` env fallback strictly to the default NVIDIA NIM endpoint; pass `chat_template_kwargs: {"enable_thinking": false}` on NVIDIA NIM (with automatic plain-OpenAI retry on HTTP 400/422) and a 4096-token / 40s budget; filter non-chat models (embeddings, safety guards, CLIP, detectors, PII) out of `/api/ai/models` by default; and run a live `/chat/completions` probe in `POST /api/ai/test` when `verify_chat=true`.
+- **Why:** Nemotron 3.5 reasoning models otherwise exhaust output tokens inside `reasoning_content` (returning `content: null` or 20s timeouts), while `/v1/models` mixes non-chat models into the picker and `/models`-only connection tests gave false positives.
